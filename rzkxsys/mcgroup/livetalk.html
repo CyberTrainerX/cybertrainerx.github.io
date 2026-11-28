@@ -41,6 +41,78 @@
 </div>
 
 <script>
+  if (isAdminMode) {
+  document.getElementById('authView').style.display = 'none';
+  document.getElementById('chatView').style.display = 'block';
+  
+  const chatBox = document.getElementById('chatBox');
+  chatBox.innerHTML = '<div class="sys-msg" style="color:red;">管理员已强制加入频道。</div>';
+  
+  const adminMessages = [
+    '你以为你能全身而退？',
+    '林晚早就被编码了，她留下的烂摊子需要人接手。',
+    '我已经看到你的屏幕了。',
+    '正在拉取你的物理坐标...'
+  ];
+  
+  let i = 0;
+  function playAdmin() {
+    if (i < adminMessages.length) {
+      const div = document.createElement('div');
+      div.className = 'chat-msg other-msg';
+      div.style.background = '#ffcccc';
+      div.style.border = '1px solid red';
+      div.innerHTML = `<strong style="color:red;">管理员:</strong><br>${adminMessages[i]}`;
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+      i++;
+      setTimeout(playAdmin, 1500);
+    } else {
+      // 消息发完，开始去 raw 请求 _location 描述文件
+      fetchLocation();
+    }
+  }
+  setTimeout(playAdmin, 1000);
+
+  // 请求 _location 的 raw 链接
+  function fetchLocation() {
+    // 【注意】把这里的 用户名/仓库名/分支 换成你真实的
+    const rawUrl = 'https://raw.githubusercontent.com/你的用户名/你的仓库名/main/raw/_location';
+    
+    fetch(rawUrl)
+      .then(res => res.text())
+      .then(text => {
+        const lines = text.split('\n').filter(l => l.trim() !== '');
+        let lineIdx = 0;
+        
+        function printLine() {
+          if (lineIdx < lines.length) {
+            const p = document.createElement('div');
+            p.className = 'sys-msg';
+            p.style.color = '#f00';
+            p.style.fontFamily = 'monospace';
+            p.style.marginTop = '10px';
+            p.textContent = lines[lineIdx];
+            chatBox.appendChild(p);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            lineIdx++;
+            setTimeout(printLine, 1000); // 每秒打印一行
+          } else {
+            // 打印完之后，跳转到结局播放页
+            setTimeout(() => {
+              location.href = '../../raw/ending.html';
+            }, 2000);
+          }
+        }
+        printLine();
+      })
+      .catch(() => {
+        chatBox.innerHTML += '<div class="sys-msg" style="color:red;">[ 追踪数据拉取失败 ]</div>';
+      });
+  }
+
+} else {
+  // ... (保留之前的正常聊天记录逻辑) ...
   function checkPwd() {
     const val = document.getElementById('pwd').value;
     if (val === '白色记忆-1012') {
