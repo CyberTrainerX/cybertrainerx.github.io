@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>信号追踪中...</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #050505;
+    color: #0f0;
+    font-family: monospace;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 雷达扫描区域 */
+  .radar-container {
+    position: relative;
+    width: 180px;
+    height: 180px;
+    border: 1px solid rgba(0, 255, 0, 0.3);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 50, 0, 0.2) 0%, rgba(0, 0, 0, 1) 70%);
+    margin-bottom: 20px;
+    box-shadow: 0 0 20px rgba(0, 255, 0, 0.1);
+  }
+
+  /* 雷达十字线 */
+  .radar-container::before, .radar-container::after {
+    content: '';
+    position: absolute;
+    background: rgba(0, 255, 0, 0.2);
+  }
+  .radar-container::before { top: 50%; left: 0; width: 100%; height: 1px; }
+  .radar-container::after { left: 50%; top: 0; height: 100%; width: 1px; }
+
+  /* 扫描扇形动画 */
+  .scanner {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, rgba(0, 255, 0, 0.5) 0deg, transparent 90deg, transparent 360deg);
+    animation: scan 2s linear infinite;
+  }
+  @keyframes scan {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* 目标红点 */
+  .target {
+    position: absolute;
+    top: 60%;
+    left: 65%;
+    width: 6px;
+    height: 6px;
+    background: #f00;
+    border-radius: 50%;
+    box-shadow: 0 0 10px #f00;
+    animation: blink 0.5s infinite alternate;
+  }
+  @keyframes blink { from { opacity: 1; } to { opacity: 0.2; } }
+
+  /* 终端日志 */
+  .logs {
+    width: 90%;
+    max-width: 400px;
+    height: 120px;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-y: hidden;
+    color: #0a0;
+  }
+  .logs p { margin-bottom: 4px; }
+  .danger { color: #f00; font-weight: bold; }
+</style>
+</head>
+<body>
+
+  <div class="radar-container">
+    <div class="scanner"></div>
+    <div class="target"></div>
+  </div>
+
+  <div class="logs" id="logBox">
+    <!-- 日志动态插入 -->
+  </div>
+
+<script>
+  const logBox = document.getElementById('logBox');
+  
+  // 模拟不断逼近的坐标数据
+  const logs = [
+    { text: "> 正在建立加密通道...", delay: 0 },
+    { text: "> GPS 模块已激活。", delay: 800 },
+    { text: "> 纬度: 30.xxxx, 经度: 120.xxxx", delay: 1500 },
+    { text: "> 目标正向你的坐标移动。", delay: 2500 },
+    { text: "> 距离: 500m ...", delay: 3500 },
+    { text: "> 距离: 200m ...", delay: 4500 },
+    { text: "> 距离: 50m ...", delay: 5500 },
+    { text: "> 距离: 10m ...", delay: 6500 },
+    { text: "> 距离: 0m。目标已到达门外。", delay: 7500, danger: true }
+  ];
+
+  logs.forEach(log => {
+    setTimeout(() => {
+      const p = document.createElement('p');
+      p.textContent = log.text;
+      if (log.danger) p.className = 'danger';
+      logBox.appendChild(p);
+      // 自动滚动到底部
+      logBox.scrollTop = logBox.scrollHeight;
+    }, log.delay);
+  });
+</script>
+</body>
+</html>
