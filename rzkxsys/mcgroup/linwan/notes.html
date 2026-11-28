@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>研究笔记 · 林晚</title>
+<link rel="stylesheet" href="../../assets/base.css">
+</head>
+<body>
+<div class="topbar">
+  <span>认知科学实验室 · 记忆编码组</span>
+  <span><a href="index.html">返回个人主页</a></span>
+</div>
+<div class="wrap" id="app">
+  <!-- JS 动态渲染 -->
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const date = params.get('date');
+  const app = document.getElementById('app');
+
+  // 模拟目录和文件内容
+  const notesData = {
+    "20221012": "<h2>10月12日</h2><p>实验开始了。12号对白噪音的反应很大，陈平建议调整频率。但我总觉得，录音里多了一段不该有的杂音。</p>",
+    "20221028": "<h2>10月28日</h2><p>回收率太低了。那些没有被回收的记忆，就像和背景同色一样，变成了“白色记忆”。观察室的墙也是白色的，有时候我觉得墙上写着字。</p>",
+    "20221103": "<h2>11月3日</h2><p>决定把自己写进13号名单。只有亲历实验，才能找到数据崩溃的原因。我把所有的权限密码都留在了回收站。</p>"
+  };
+
+  if (!date) {
+    // 无参数：显示目录
+    app.innerHTML = `
+      <h1>研究笔记目录</h1>
+      <ul>
+        <li><a href="?date=20221012">2022年10月12日</a></li>
+        <li><a href="?date=20221028">2022年10月28日</a></li>
+        <li><a href="?date=20221103">2022年11月3日</a></li>
+      </ul>
+      <p style="margin-top:30px; font-size:12px; color:var(--muted);">只显示最近的记录。</p>
+    `;
+  } else {
+    // 有参数：读取内容
+    if (notesData[date]) {
+      app.innerHTML = `
+        <p><a href="notes.html">← 返回目录</a></p>
+        <div style="background:#fff; padding:20px; border:1px solid var(--line);">
+          ${notesData[date]}
+        </div>
+        <p style="margin-top:30px; font-size:12px; color:var(--muted);">文件路径：/notes/${date}.txt</p>
+      `;
+    } else {
+      app.innerHTML = `<h2>404 未找到</h2><p>该日期的笔记不存在或已被销毁。</p><p><a href="notes.html">返回目录</a></p>`;
+    }
+  }
+</script>
+</body>
+</html>
