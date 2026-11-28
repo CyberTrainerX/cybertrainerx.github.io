@@ -2,49 +2,73 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>记忆编码组 · 向导</title>
-<link rel="stylesheet" href="../assets/base.css">
+<title>认知科学实验室 · 内部系统</title>
+<link rel="stylesheet" href="assets/base.css">
 </head>
 <body>
 <div class="topbar">
-  <span>认知科学实验室 · 记忆编码组</span>
-  <span><a href="../index.html">返回主站</a></span>
+  <span>认知科学实验室 系统 v2.1 · 内网</span>
+  <span>当前登录：访客</span>
 </div>
 <div class="wrap">
-  <h1>记忆编码组</h1>
-  <p>研究人类记忆的写入与检索机制。</p>
+  <h1>实验室系统导航</h1>
   
   <div class="search-box">
-    <input type="text" id="memberSearch" placeholder="检索组内成员...">
-    <button onclick="searchMember()">搜索</button>
+    <input type="text" id="searchInput" placeholder="输入部门名称进行检索...">
+    <button onclick="doSearch()">检索</button>
   </div>
-  <p id="searchMsg" style="color:var(--alert);"></p>
+  <p id="searchMsg" style="color:var(--alert); font-size:12px;"></p>
 
-  <h2>导航</h2>
-  <ul>
-    <li><a href="about.html">组内介绍与成员</a></li>
-    <li><a href="guestbook.html">留言板</a></li>
-    <li><a href="email.html">内部邮箱</a></li>
-    <li><a href="livetalk.html">在线交流</a></li>
-    <li><a href="files.html">研究资料</a></li>
-  </ul>
+  <table>
+    <tr>
+      <th>部门代码</th>
+      <th>部门名称</th>
+      <th>状态</th>
+    </tr>
+    <tr>
+      <td>MC01</td>
+      <td><a href="?g=mcgroup">记忆编码组</a></td>
+      <td class="status-ok">正常访问</td>
+    </tr>
+    <tr>
+      <td>VS02</td>
+      <td><a href="403.html">视觉感知组</a></td>
+      <td class="status-forbidden">403 拒绝访问</td>
+    </tr>
+    <tr>
+      <td>MT03</td>
+      <td><a href="403.html">运动神经组</a></td>
+      <td class="status-forbidden">403 拒绝访问</td>
+    </tr>
+    <tr>
+      <td>ADM</td>
+      <td><a href="403.html">系统管理组</a></td>
+      <td class="status-forbidden">403 拒绝访问</td>
+    </tr>
+  </table>
 
   <p style="margin-top:40px; font-size:12px; color:var(--muted);">
-    本站点已停止更新。
+    * 只有授权人员可以访问对应模块。记忆编码组目前处于独立运作状态。
   </p>
 </div>
 
 <script>
-  function searchMember() {
-    const val = document.getElementById('memberSearch').value.trim();
+  const params = new URLSearchParams(location.search);
+  const group = params.get('g');
+  
+  if (group === 'mcgroup') {
+    location.replace('mcgroup/index.html');
+  } else if (group) {
+    location.href = '403.html';
+  }
+
+  function doSearch() {
+    const val = document.getElementById('searchInput').value.trim();
     const msg = document.getElementById('searchMsg');
-    
-    if (val === '林晚') {
-      location.href = 'linwan/index.html';
-    } else if (val === '陈平' || val === '李力' || val === '张敏') {
-      msg.innerHTML = '找到成员档案，但访问被拒绝。 <a href="../403.html">点击查看</a>';
+    if (val === '记忆编码组' || val === 'mcgroup') {
+      location.href = 'mcgroup/index.html';
     } else if (val !== '') {
-      msg.textContent = '未找到该成员。';
+      msg.textContent = '检索失败：权限不足或部门不存在。';
     }
   }
 </script>
