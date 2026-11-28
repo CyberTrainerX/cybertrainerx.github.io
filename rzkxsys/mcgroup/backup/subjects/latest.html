@@ -66,16 +66,19 @@
 
   // XOR 解密函数
   function xorDecrypt(base64Str, key) {
-    try {
-      const rawStr = atob(base64Str); // Base64 解码
-      let result = "";
-      for (let i = 0; i < rawStr.length; i++) {
-        result += String.fromCharCode(rawStr.charCodeAt(i) ^ key.charCodeAt(i % key.length));
-      }
-      return result;
-    } catch (e) {
-      return "解密失败：密文损坏。";
+  try {
+    const rawStr = atob(base64Str);
+    let xorStr = "";
+    for (let i = 0; i < rawStr.length; i++) {
+      xorStr += String.fromCharCode(rawStr.charCodeAt(i) ^ key.charCodeAt(i % key.length));
     }
+    // 修复 UTF-8 中文解码
+    return decodeURIComponent(xorStr.split('').map(function(c) {
+      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+    }).join(''));
+  } catch (e) {
+    return "解密失败：密文损坏。";
+  }
   }
 
   function doDecrypt() {
