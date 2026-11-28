@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>404 Not Found</title>
+<link rel="stylesheet" href="/rzkxsys/assets/base.css">
+<style>
+  body { background: #fff; font-family: monospace; padding: 50px; color: #333; }
+  h1 { font-size: 24px; color: #000; }
+</style>
+</head>
+<body>
+  <h1>404 Not Found</h1>
+  <p>The requested URL was not found on this server.</p>
+  <hr>
+  <p><i>rzkx-sys-node-04</i></p>
+
+  <script>
+    const path = location.pathname;
+    
+    if (!path.startsWith('/rzkxsys/')) {
+      location.replace('/rzkxsys/index.html');
+    }
+
+    if (path === '/rzkxsys/mcgroup/backup/' || path === '/rzkxsys/mcgroup/backup') {
+      document.body.innerHTML = `
+        <h1>Index of /backup/</h1>
+        <p>Directory listing is disabled.</p>
+        <p style="color:#ccc; user-select:none;">Error: Permission denied by Administrator.</p>
+      `;
+    }
+  </script>
+</body>
+</html>
