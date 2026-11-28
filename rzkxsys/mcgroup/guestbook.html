@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>留言板 · mcgroup</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .msg { background: #fff; padding: 15px; border: 1px solid var(--line); margin-bottom: 10px; }
+  .msg .meta { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .msg .banned { color: #ccc; font-family: monospace; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span>认知科学实验室 · 记忆编码组</span>
+  <span><a href="index.html">返回组首页</a></span>
+</div>
+<div class="wrap">
+  <h1>内部留言板</h1>
+  <p class="status-forbidden">当前处于只读模式，发布功能已禁用。</p>
+
+  <div class="msg">
+    <div class="meta">陈平 · 2022-10-10 09:30</div>
+    <p>实验体 12 号的数据有点异常，林晚你复查一下。</p>
+  </div>
+
+  <div class="msg">
+    <div class="meta">林晚 · 2022-10-11 14:20</div>
+    <p>收到。可能是环境音频率干扰了编码过程，我换个白噪音试试。</p>
+  </div>
+
+  <div class="msg">
+    <div class="meta">未知用户 · 2022-10-15 03:00</div>
+    <p class="banned">[该留言包含敏感信息，已被管理员屏蔽]</p>
+    <p class="banned">[数据提取失败：?? ???? ??? ??? ?? ??]</p>
+  </div>
+
+  <div class="msg">
+    <div class="meta">李力 · 2022-10-20 11:05</div>
+    <p>为什么我的权限被降级了？连文件都看不了。</p>
+  </div>
+
+  <div class="msg">
+    <div class="meta">林晚 · 2022-10-21 23:40</div>
+    <p>陈平，你动我笔记了？</p>
+  </div>
+
+  <p style="margin-top: 50px; font-size: 12px; text-align: right;">
+    <span class="ghost">看看源码，有些被删的东西不在表面。</span>
+  </p>
+  <!-- 
+    被删的留言存档路径：/mcgroup/backup/guestbook/20221015.html
+  -->
+</div>
+</body>
+</html>
