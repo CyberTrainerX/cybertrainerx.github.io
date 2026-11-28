@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>记忆编码组 · 向导</title>
+<link rel="stylesheet" href="../assets/base.css">
+</head>
+<body>
+<div class="topbar">
+  <span>RZKX SYS · mcgroup</span>
+  <span><a href="../index.html">返回主站</a></span>
+</div>
+<div class="wrap">
+  <h1>记忆编码组</h1>
+  <p>研究人类记忆的写入与检索机制。</p>
+  
+  <div class="search-box">
+    <input type="text" id="memberSearch" placeholder="检索组内成员...">
+    <button onclick="searchMember()">搜索</button>
+  </div>
+  <p id="searchMsg" style="color:var(--alert);"></p>
+
+  <h2>导航</h2>
+  <ul>
+    <li><a href="about.html">组内介绍与成员</a></li>
+    <li><a href="guestbook.html">留言板</a></li>
+    <li><a href="email.html">内部邮箱</a></li>
+    <li><a href="livetalk.html">在线交流</a></li>
+    <li><a href="files.html">研究资料</a></li>
+  </ul>
+
+  <p style="margin-top:40px; font-size:12px; color:var(--muted);">
+    本站点已停止更新。
+  </p>
+</div>
+
+<script>
+  function searchMember() {
+    const val = document.getElementById('memberSearch').value.trim();
+    const msg = document.getElementById('searchMsg');
+    
+    if (val === '林晚') {
+      location.href = 'linwan/index.html';
+    } else if (val === '陈平' || val === '李力' || val === '张敏') {
+      msg.innerHTML = '找到成员档案，但访问被拒绝。 <a href="../403.html">点击查看</a>';
+    } else if (val !== '') {
+      msg.textContent = '未找到该成员。';
+    }
+  }
+</script>
+</body>
+</html>
