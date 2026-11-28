@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>认知科学实验室 · 内部系统</title>
+<link rel="stylesheet" href="assets/base.css">
+</head>
+<body>
+<div class="topbar">
+  <span>RZKX SYS v2.1 · 内网</span>
+  <span>当前登录：Guest</span>
+</div>
+<div class="wrap">
+  <h1>实验室系统导航</h1>
+  
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="输入部门ID进行检索...">
+    <button onclick="doSearch()">检索</button>
+  </div>
+  <p id="searchMsg" style="color:var(--alert); font-size:12px;"></p>
+
+  <table>
+    <tr>
+      <th>部门 ID</th>
+      <th>部门名称</th>
+      <th>状态</th>
+    </tr>
+    <tr>
+      <td>mcgroup</td>
+      <td><a href="?g=mcgroup">记忆编码组</a></td>
+      <td class="status-ok">正常访问</td>
+    </tr>
+    <tr>
+      <td>vision</td>
+      <td><a href="403.html">视觉感知组</a></td>
+      <td class="status-forbidden">403 Forbidden</td>
+    </tr>
+    <tr>
+      <td>motor</td>
+      <td><a href="403.html">运动神经组</a></td>
+      <td class="status-forbidden">403 Forbidden</td>
+    </tr>
+    <tr>
+      <td>admin</td>
+      <td><a href="403.html">系统管理组</a></td>
+      <td class="status-forbidden">403 Forbidden</td>
+    </tr>
+  </table>
+
+  <p style="margin-top:40px; font-size:12px; color:var(--muted);">
+    * 只有授权人员可以访问对应模块。记忆编码组目前处于独立运作状态。
+  </p>
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const group = params.get('g');
+  
+  if (group === 'mcgroup') {
+    location.replace('mcgroup/index.html');
+  } else if (group) {
+    location.href = '403.html';
+  }
+
+  function doSearch() {
+    const val = document.getElementById('searchInput').value.toLowerCase();
+    const msg = document.getElementById('searchMsg');
+    if (val === 'mcgroup') {
+      location.href = 'mcgroup/index.html';
+    } else if (val !== '') {
+      msg.textContent = '检索失败：权限不足或部门不存在。';
+    }
+  }
+</script>
+</body>
+</html>
