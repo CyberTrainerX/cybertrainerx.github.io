@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <title>受试者名单 · 林晚</title>
 <link rel="stylesheet" href="../../assets/base.css">
+<style>
+  .archived-box { background: #fff; border: 1px solid var(--line); padding: 40px; text-align: center; color: var(--muted); font-family: monospace; }
+</style>
 </head>
 <body>
 <div class="topbar">
@@ -18,37 +21,40 @@
   const app = document.getElementById('app');
 
   if (f === '13') {
-    // 如果查阅 13 号，给一个伪装成报错的隐藏路径
+    // 13号：绝密找不到
     app.innerHTML = `
-      <h1 class="status-forbidden">权限不足</h1>
-      <p>编号 13 的记录已被设为绝密。</p>
-      <p>正在尝试重定向到归档区...</p>
-      <script>
-        setTimeout(() => {
-          location.href = '/mcgroup/backup/subjects/13.html';
-        }, 2000);
-      <\/script>
+      <p><a href="subjects.html">← 返回名单</a></p>
+      <h1 class="status-forbidden">404 Not Found</h1>
+      <p>编号 13 的档案记录为空。</p>
+      <p>系统检测到加密数据碎片，读取终端位于：</p>
+      <p style="background:#fff; padding:10px; border:1px solid var(--line); font-family:monospace;">
+        /mcgroup/backup/subjects/latest.html
+      </p>
+      <p style="color:var(--muted); font-size:12px;">请手动前往该路径进行解密操作。</p>
     `;
-    // 如果找不到 backup 里的 13 号，还会触发 404 拦截
   } else if (!f) {
-    // 无参数：列表
+    // 名单列表
     let list = '';
     for (let i = 1; i <= 12; i++) {
       let num = i.toString().padStart(2, '0');
       list += `<li><a href="?f=${i}">受试者 ${num} 号</a></li>`;
     }
+    list += `<li><a href="?f=13" style="color:var(--alert);">受试者 13 号</a></li>`;
+    
     app.innerHTML = `
       <h1>受试者名单</h1>
       <ul>${list}</ul>
       <p style="margin-top:20px; color:var(--muted); font-size:12px;">注：受试者记录仅供组内人员查阅。</p>
     `;
   } else {
-    // 正常的受试者页面
+    // 1~12号：直接显示已归档
     app.innerHTML = `
       <p><a href="subjects.html">← 返回名单</a></p>
       <h2>受试者 ${f} 号</h2>
-      <p>状态：存活，记忆回溯率 ${Math.floor(Math.random() * 40) + 20}%。</p>
-      <p style="color:var(--muted);">（具体脑波数据已隐藏）</p>
+      <div class="archived-box">
+        <p>[ 该受试者记录已被归档 ]</p>
+        <p>由于实验室服务器存储空间不足，早期受试者的详细数据已被移至物理冷备份。</p>
+      </div>
     `;
   }
 </script>
