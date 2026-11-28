@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>WARNING</title>
+<style>
+  body {
+    margin: 0;
+    background: #000;
+    color: #fff;
+    font-family: monospace;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    flex-direction: column;
+  }
+
+  #text-container {
+    width: 80%;
+    max-width: 800px;
+    font-size: 20px;
+    line-height: 2;
+    text-align: left;
+    text-shadow: 0 0 5px rgba(255, 255, 255, 0.5);
+  }
+
+  .line { margin: 10px 0; opacity: 0; transition: opacity 0.5s; }
+  .line.show { opacity: 1; }
+  .red { color: #ff3333; font-weight: bold; }
+  
+  /* 震动与闪烁特效 */
+  .shake { animation: shake 0.15s infinite; }
+  .flash-red { animation: flash-red 0.4s infinite alternate; background-color: #a00; }
+
+  @keyframes shake {
+    0% { transform: translate(2px, 1px) rotate(0deg); }
+    10% { transform: translate(-1px, -2px) rotate(-1deg); }
+    20% { transform: translate(-3px, 0px) rotate(1deg); }
+    30% { transform: translate(3px, 2px) rotate(0deg); }
+    40% { transform: translate(1px, -1px) rotate(1deg); }
+    50% { transform: translate(-1px, 2px) rotate(-1deg); }
+    60% { transform: translate(-3px, 1px) rotate(0deg); }
+    70% { transform: translate(3px, 1px) rotate(-1deg); }
+    80% { transform: translate(-1px, -1px) rotate(1deg); }
+    90% { transform: translate(1px, 2px) rotate(0deg); }
+    100% { transform: translate(1px, -2px) rotate(-1deg); }
+  }
+  @keyframes flash-red {
+    from { background-color: #000; }
+    to { background-color: #500; }
+  }
+
+  .final-screen {
+    display: none;
+    text-align: center;
+    animation: pulse 1s infinite;
+  }
+  .final-screen h1 { color: #f00; font-size: 3em; margin-bottom: 10px; }
+  .final-screen p { font-size: 1.2em; color: #ccc; }
+  @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.7; } 100% { opacity: 1; } }
+</style>
+</head>
+<body>
+
+  <div id="text-container">
+    <div class="line" id="line1">> 连接断开。</div>
+    <div class="line" id="line2">> 管理员已锁定当前终端。</div>
+    <div class="line" id="line3">> 正在捕获受试者生物信息...</div>
+    <div class="line red" id="line4">> 脚步声...</div>
+    <div class="line" id="line5">> 距离：10m...</div>
+    <div class="line" id="line6">> 距离：5m...</div>
+    <div class="line" id="line7">> 距离：1m...</div>
+    <div class="line red" id="line8" style="font-size: 28px;">> 门把手转动了。</div>
+  </div>
+
+  <div class="final-screen" id="finalScreen">
+    <h1>[ 访问中止 ]</h1>
+    <p>实验体 14 号登记完成。</p>
+    <p>你的意识将在 5 秒后被重新编码。</p>
+    <p style="font-size: 12px; margin-top: 30px;">正在返回现实...</p>
+  </div>
+
+<script>
+  // 写入本地存储，记录玩家已成为 14 号
+  localStorage.setItem('subject_id', '14');
+
+  // 播放文字动画的时间轴
+  const timeline = [
+    { id: 'line1', delay: 1000 },
+    { id: 'line2', delay: 2000 },
+    { id: 'line3', delay: 3000 },
+    { id: 'line4', delay: 4500 },
+    { id: 'line5', delay: 6000 },
+    { id: 'line6', delay: 7000 },
+    { id: 'line7', delay: 8000 },
+    { id: 'line8', delay: 9500 }
+  ];
+
+  timeline.forEach(item => {
+    setTimeout(() => {
+      document.getElementById(item.id).classList.add('show');
+    }, item.delay);
+  });
+
+  // 破门瞬间：10.5秒时触发全屏震动和红屏闪烁
+  setTimeout(() => {
+    document.body.classList.add('shake', 'flash-red');
+    document.getElementById('text-container').style.display = 'none';
+  }, 10500);
+
+  // 展现最终字幕：12秒时
+  setTimeout(() => {
+    document.body.classList.remove('shake', 'flash-red');
+    document.body.style.backgroundColor = '#000';
+    document.getElementById('finalScreen').style.display = 'block';
+  }, 12000);
+
+  // 跳回主站：17秒时
+  setTimeout(() => {
+    // 注意：这里的路径根据你的实际部署情况调整。
+    // 如果主站 index 在根目录，就是 '/index.html'
+    // 如果是前面设定的建设目录，就是 '/rzkxsys/index.html'
+    location.replace('/index.html'); 
+  }, 17000);
+</script>
+</body>
+</html>
