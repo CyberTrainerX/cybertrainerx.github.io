@@ -1,3 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>内部邮箱 · 林晚</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .email-layout { display: flex; gap: 20px; }
+  .sidebar { width: 200px; background: #fff; border: 1px solid var(--line); padding: 10px; }
+  .sidebar ul { list-style: none; padding: 0; margin: 0; }
+  .sidebar li { padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; }
+  .sidebar li:hover { background: #f9f9f9; }
+  .content { flex: 1; background: #fff; border: 1px solid var(--line); padding: 20px; }
+  .email-item { display: none; margin-bottom: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
+  .email-meta { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span>认知科学实验室 · 记忆编码组 · 邮件系统</span>
+  <span><a href="index.html">返回组首页</a></span>
+</div>
+<div class="wrap">
+  <h1>林晚的邮箱</h1>
+  <div class="email-layout" id="normalView">
     <div class="sidebar">
       <ul>
         <li onclick="showMail(1)">收件箱 - 陈平</li>
@@ -37,3 +62,35 @@
         里面的东西，别让管理员看到。</p>
       </div>
     </div>
+  </div>
+  
+  <div id="adminView" style="display:none;">
+    <div style="border: 2px solid red; padding: 20px; background: #fee; font-family: monospace;">
+      <h2 style="color:red;">发件人: 系统管理员 | 刚刚</h2>
+      <p style="color:red; font-weight:bold; font-size: 16px;">警告：你已经越界了，14号。</p>
+      <p>你以为你是在解密13号档案？那只是个诱饵。</p>
+      <p>你的物理位置、设备信息已被完全锁定。</p>
+      <p>看看旁边那个“在线交流”窗口吧，有人想和你谈谈。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  const isAdminMode = localStorage.getItem('admin_mode') === 'true';
+
+  if (isAdminMode) {
+    document.getElementById('normalView').style.display = 'none';
+    document.getElementById('adminView').style.display = 'block';
+  }
+
+  function showMail(id) {
+    document.getElementById('tips').style.display = 'none';
+    document.getElementById('mail1').style.display = 'none';
+    document.getElementById('mail2').style.display = 'none';
+    document.getElementById('mail3').style.display = 'none';
+    document.getElementById('mail4').style.display = 'none';
+    document.getElementById('mail' + id).style.display = 'block';
+  }
+</script>
+</body>
+</html>
