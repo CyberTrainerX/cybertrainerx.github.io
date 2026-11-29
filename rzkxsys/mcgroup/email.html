@@ -1,91 +1,39 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>内部邮箱 · 林晚</title>
-<link rel="stylesheet" href="../assets/base.css">
-<style>
-  .email-layout { display: flex; gap: 20px; }
-  .sidebar { width: 200px; background: #fff; border: 1px solid var(--line); padding: 10px; }
-  .sidebar ul { list-style: none; padding: 0; margin: 0; }
-  .sidebar li { padding: 8px; border-bottom: 1px solid #eee; cursor: pointer; }
-  .sidebar li:hover { background: #f9f9f9; }
-  .content { flex: 1; background: #fff; border: 1px solid var(--line); padding: 20px; }
-  .email-item { display: none; margin-bottom: 15px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
-  .email-meta { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-</style>
-</head>
-<body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组 · 邮件系统</span>
-  <span><a href="index.html">返回组首页</a></span>
-</div>
-<div class="wrap" id="app" style="display:none;">
-  <h1>林晚的邮箱</h1>
-  <div class="email-layout">
     <div class="sidebar">
       <ul>
-        <li>收件箱 (2)</li>
-        <li style="color:var(--muted);">已发送</li>
-        <li>回收站 (1)</li>
+        <li onclick="showMail(1)">收件箱 - 陈平</li>
+        <li onclick="showMail(2)">收件箱 - 系统管理员</li>
+        <li onclick="showMail(4)">收件箱 - 人事部</li>
+        <li onclick="showMail(3)" style="color:var(--alert);">草稿箱 - 林晚</li>
       </ul>
     </div>
-    <div class="content" id="mailList">
-      <p id="loadingText" style="color:var(--muted);">正在同步邮件...</p>
+    <div class="content">
+      <p id="tips" style="color:var(--muted);">请点击左侧邮件进行阅读。</p>
       
       <div class="email-item" id="mail1">
         <div class="email-meta">发件人: 陈平 &lt;chenping@lab.internal&gt; | 2022-10-12 10:00</div>
-        <p>林晚，12 号受试者的记忆回溯率太低，把环境音频率调到 40Hz 试试。另外，13 号的门禁卡申请被上面驳回了，不用再试了。</p>
+        <p>林晚，12 号受试者的脑波图你看了吗？整个图谱在 40Hz 的时候完全乱掉了。但他醒来后却一直在重复一句话，我听着头皮发麻。</p>
+        <p>他说：“林晚，你也在里面。”</p>
+        <p>你最近是不是进过观察室？我不是说了不要单独进去吗。</p>
       </div>
       
       <div class="email-item" id="mail2">
         <div class="email-meta">发件人: 系统管理员 &lt;admin@lab.internal&gt; | 2022-11-03 23:59</div>
-        <p>警告：检测到您的账号有异常数据导出行为。您的操作已被记录。如果继续访问备份目录，系统将启动安全程序。</p>
+        <p>警告：检测到您的账号有异常数据导出行为。您的操作已被记录。</p>
+        <p>林晚研究员，请立刻停止对 13 号档案的篡改。如果你继续试图将自己写入名单，系统将启动不可逆的物理清除程序。</p>
+      </div>
+
+      <div class="email-item" id="mail4">
+        <div class="email-meta">发件人: 人事部 &lt;hr@lab.internal&gt; | 2022-10-20 10:00</div>
+        <p>致记忆编码组：</p>
+        <p>关于李力研究员的调离通知已下达。请陈平在今日内完成其权限回收。李力声称在 backup 目录看到了“上一批失败者的意识残留”，这属于严重的心理幻觉，请组内成员不要受到他的言论影响。</p>
       </div>
 
       <div class="email-item" id="mail3">
-        <div class="email-meta">发件人: 林晚 &lt;linwan@lab.internal&gt; | 2022-11-04 00:10</div>
-        <p>太迟了。我把在线交流的房主密码改了，只有我知道。<br>
+        <div class="email-meta">发件人: 林晚 &lt;linwan@lab.internal&gt; | (未发送草稿)</div>
+        <p>如果我失败了，无论谁看到这封邮件，请立刻离开这个实验室。</p>
+        <p>录音里的声音不是假的。12号说得对，我确实在里面。我已经分不清自己到底是在看实验数据，还是变成了数据本身。</p>
+        <p>我把在线交流的房主密码改了。<br>
         密码是：白色记忆-1012<br>
-        以防万一，我把它留在这里。</p>
+        里面的东西，别让管理员看到。</p>
       </div>
     </div>
-  </div>
-</div>
-
-<script>
-  if (localStorage.getItem('email_access') !== 'true') {
-    alert('访问拒绝：请先通过组内成员列表验证身份。');
-    location.replace('index.html');
-  } else {
-    document.getElementById('app').style.display = 'block';
-  }
-
-  const viewed = localStorage.getItem('email_viewed');
-  const m1 = document.getElementById('mail1');
-  const m2 = document.getElementById('mail2');
-  const m3 = document.getElementById('mail3');
-  const loading = document.getElementById('loadingText');
-
-  if (viewed === 'true') {
-    loading.style.display = 'none';
-    m1.style.display = 'block';
-    m2.style.display = 'block';
-    m3.style.display = 'block';
-  } else {
-    setTimeout(() => {
-      loading.textContent = '正在解密...';
-      m1.style.display = 'block';
-    }, 1000);
-    setTimeout(() => {
-      m2.style.display = 'block';
-    }, 2500);
-    setTimeout(() => {
-      m3.style.display = 'block';
-      loading.style.display = 'none';
-      localStorage.setItem('email_viewed', 'true');
-    }, 4000);
-  }
-</script>
-</body>
-</html>
