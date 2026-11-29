@@ -7,7 +7,7 @@
 <style>
   .chat-box { background: #fff; border: 1px solid var(--line); height: 400px; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
   .chat-msg { max-width: 80%; padding: 10px; border-radius: 5px; font-size: 14px; }
-  .sys-msg { align-self: center; color: var(--muted); font-size: 12px; }
+  .sys-msg { align-self: center; color: var(--muted); font-size: 12px; text-align: center; width: 100%; }
   .user-msg { align-self: flex-end; background: #e3f2fd; }
   .other-msg { align-self: flex-start; background: #f5f5f5; }
   .input-area { margin-top: 10px; display: flex; gap: 10px; }
@@ -41,80 +41,8 @@
 </div>
 
 <script>
-  if (isAdminMode) {
-  document.getElementById('authView').style.display = 'none';
-  document.getElementById('chatView').style.display = 'block';
-  
-  const chatBox = document.getElementById('chatBox');
-  chatBox.innerHTML = '<div class="sys-msg" style="color:red;">管理员已强制加入频道。</div>';
-  
-  const adminMessages = [
-    '你以为你能全身而退？',
-    '林晚早就被编码了，她留下的烂摊子需要人接手。',
-    '我已经看到你的屏幕了。',
-    '正在拉取你的物理坐标...'
-  ];
-  
-  let i = 0;
-  function playAdmin() {
-    if (i < adminMessages.length) {
-      const div = document.createElement('div');
-      div.className = 'chat-msg other-msg';
-      div.style.background = '#ffcccc';
-      div.style.border = '1px solid red';
-      div.innerHTML = `<strong style="color:red;">管理员:</strong><br>${adminMessages[i]}`;
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-      i++;
-      setTimeout(playAdmin, 1500);
-    } else {
-      // 消息发完，开始去 raw 请求 _location 描述文件
-      fetchLocation();
-    }
-  }
-  setTimeout(playAdmin, 1000);
-
-  // 请求 _location 的 raw 链接
-  function fetchLocation() {
-    // 【注意】把这里的 用户名/仓库名/分支 换成你真实的
-    const rawUrl = 'https://raw.githubusercontent.com/你的用户名/你的仓库名/main/raw/_location';
-    
-    fetch(rawUrl)
-      .then(res => res.text())
-      .then(text => {
-        const lines = text.split('\n').filter(l => l.trim() !== '');
-        let lineIdx = 0;
-        
-        function printLine() {
-          if (lineIdx < lines.length) {
-            const p = document.createElement('div');
-            p.className = 'sys-msg';
-            p.style.color = '#f00';
-            p.style.fontFamily = 'monospace';
-            p.style.marginTop = '10px';
-            p.textContent = lines[lineIdx];
-            chatBox.appendChild(p);
-            chatBox.scrollTop = chatBox.scrollHeight;
-            lineIdx++;
-            setTimeout(printLine, 1000); // 每秒打印一行
-          } else {
-            // 打印完之后，跳转到结局播放页
-            setTimeout(() => {
-              location.href = '../../raw/ending.html';
-            }, 2000);
-          }
-        }
-        printLine();
-      })
-      .catch(() => {
-        chatBox.innerHTML += '<div class="sys-msg" style="color:red;">[ 追踪数据拉取失败 ]</div>';
-      });
-  }
-
-} else {
-  // ... (保留之前的正常聊天记录逻辑) ...
   function checkPwd() {
-    const val = document.getElementById('pwd').value;
+    const val = document.getElementById('pwd').value.trim();
     if (val === '白色记忆-1012') {
       localStorage.setItem('livetalk_access', 'true');
       location.reload();
@@ -123,52 +51,77 @@
     }
   }
 
-  if (localStorage.getItem('livetalk_access') === 'true') {
+  const isAdminMode = localStorage.getItem('admin_mode') === 'true';
+  const hasAccess = localStorage.getItem('livetalk_access') === 'true';
+
+  if (isAdminMode) {
     document.getElementById('authView').style.display = 'none';
     document.getElementById('chatView').style.display = 'block';
-    loadChat();
-  }
-
-  const chatBox = document.getElementById('chatBox');
-  const messages = [
-    { type: 'sys', text: '已恢复历史记录。' },
-    { type: 'other', sender: '陈平', text: '林晚，你确定要把自己写进 13 号名单里？' },
-    { type: 'user', sender: '林晚', text: '12 号的数据已经崩溃了，只有我亲自进去，才能稳定白噪音的频率。' },
-    { type: 'other', sender: '陈平', text: '但如果你被编码了，你就不记得我们了。' },
-    { type: 'user', sender: '林晚', text: '如果不成功，无论谁看到这些记录，都会成为下一个。' },
-    { type: 'sys', text: '用户 陈平 已退出连接。' }
-  ];
-
-  function loadChat() {
-    const viewed = localStorage.getItem('livetalk_viewed');
-    if (viewed === 'true') {
-      messages.forEach(m => renderMsg(m));
-    } else {
-      let i = 0;
-      function next() {
-        if (i < messages.length) {
-          renderMsg(messages[i]);
-          i++;
-          setTimeout(next, 1500);
-        } else {
-          localStorage.setItem('livetalk_viewed', 'true');
-        }
+    
+    const chatBox = document.getElementById('chatBox');
+    chatBox.innerHTML = '<div class="sys-msg" style="color:red; font-weight:bold;">管理员已强制加入频道。</div>';
+    
+    const adminMessages = [
+      '你以为你能全身而退？',
+      '林晚早就被编码了，她留下的烂摊子需要人接手。',
+      '我已经看到你的屏幕了。',
+      '正在拉取你的物理坐标...'
+    ];
+    
+    let i = 0;
+    function playAdmin() {
+      if (i < adminMessages.length) {
+        const div = document.createElement('div');
+        div.className = 'chat-msg other-msg';
+        div.style.background = '#ffcccc';
+        div.style.border = '1px solid red';
+        div.innerHTML = `<strong style="color:red;">管理员:</strong><br>${adminMessages[i]}`;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        i++;
+        setTimeout(playAdmin, 1500);
+      } else {
+        const rawLoc = 'https://raw.githubusercontent.com/你的用户名/你的仓库名/main/raw/_location.html';
+        const iframe = document.createElement('iframe');
+        iframe.src = `/execute.html?url=${encodeURIComponent(rawLoc)}`;
+        iframe.style.cssText = 'width:100%; height:260px; border:1px solid #f00; background:#000; margin-top:10px; border-radius:4px;';
+        chatBox.appendChild(iframe);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        
+        setTimeout(() => { location.href = '../raw/ending.html'; }, 12000);
       }
-      next();
     }
-  }
+    setTimeout(playAdmin, 1000);
 
-  function renderMsg(m) {
-    const div = document.createElement('div');
-    if (m.type === 'sys') {
-      div.className = 'sys-msg';
-      div.textContent = m.text;
-    } else {
-      div.className = `chat-msg ${m.type}-msg`;
-      div.innerHTML = `<strong>${m.sender}:</strong><br>${m.text}`;
-    }
-    chatBox.appendChild(div);
-    chatBox.scrollTop = chatBox.scrollHeight;
+  } else if (hasAccess) {
+    document.getElementById('authView').style.display = 'none';
+    document.getElementById('chatView').style.display = 'block';
+    
+    const chatBox = document.getElementById('chatBox');
+    const messages = [
+      { type: 'sys', text: '已恢复历史记录。' },
+      { type: 'other', sender: '陈平', text: '林晚，你疯了吗？管理员已经查到我头上了。' },
+      { type: 'user', sender: '林晚', text: '没时间了。12号的脑波数据正在崩溃，如果没有新的锚点接入，整个服务器里存的“白色记忆”都会彻底烟消云散。' },
+      { type: 'other', sender: '陈平', text: '所以你就把自己写进 13 号名单？你进去了，谁在外面拉你出来？' },
+      { type: 'user', sender: '林晚', text: '我不需要出来。只要我成了 13 号，管理员就会以为是我畏罪潜逃，不会再去查 backup 目录。' },
+      { type: 'other', sender: '陈平', text: '你留下的那个加密文件，真的安全吗？' },
+      { type: 'user', sender: '林晚', text: '密钥是我的工号。但如果你或者别人想要打开它，记得先去把邮箱清理干净。' },
+      { type: 'other', sender: '陈平', text: '我进不去邮箱了。管理员改了权限。林晚，保重。' },
+      { type: 'sys', text: '用户 陈平 已退出连接。' },
+      { type: 'sys', text: '当前频道已被管理员锁定。' }
+    ];
+    
+    messages.forEach(m => {
+      const div = document.createElement('div');
+      if (m.type === 'sys') {
+        div.className = 'sys-msg';
+        div.textContent = m.text;
+      } else {
+        div.className = `chat-msg ${m.type}-msg`;
+        div.innerHTML = `<strong>${m.sender}:</strong><br>${m.text}`;
+      }
+      chatBox.appendChild(div);
+    });
   }
 </script>
 </body>
