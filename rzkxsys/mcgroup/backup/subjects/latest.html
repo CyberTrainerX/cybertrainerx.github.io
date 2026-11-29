@@ -44,62 +44,58 @@
   </div>
 
 <script>
-  // 模拟 SHA-256 (这里直接用简单的验证代替，保证流畅)
-  // 密钥是 082
-  const SECRET_KEY = "082";
   let ciphertext = "";
-
-  // 页面加载后自动拉取无后缀文件
+  // 确保 13 文件里是 Base64 密文
   fetch('13')
-    .then(res => res.text())
+    .then(res => { if(!res.ok) throw new Error(); return res.text(); })
     .then(data => {
       ciphertext = data.trim();
-      setTimeout(() => {
-        document.getElementById('log2').style.display = 'block';
-        document.getElementById('log3').style.display = 'block';
-        document.getElementById('inputArea').style.display = 'block';
-      }, 1000);
+      document.getElementById('statusText').textContent = '文件读取成功。';
+      document.getElementById('decryptCard').style.display = 'block';
     })
     .catch(() => {
-      document.getElementById('log1').innerHTML = '<span style="color:red;">> 错误：无法读取文件 13。请检查路径。</span>';
+      document.getElementById('statusText').innerHTML = '<span style="color:red;">错误：无法读取加密文件。</span>';
     });
-
-  // XOR 解密函数
-  function xorDecrypt(base64Str, key) {
-  try {
-    const rawStr = atob(base64Str);
-    let xorStr = "";
-    for (let i = 0; i < rawStr.length; i++) {
-      xorStr += String.fromCharCode(rawStr.charCodeAt(i) ^ key.charCodeAt(i % key.length));
-    }
-    // 修复 UTF-8 中文解码
-    return decodeURIComponent(xorStr.split('').map(function(c) {
-      return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-    }).join(''));
-  } catch (e) {
-    return "解密失败：密文损坏。";
-  }
-  }
 
   function doDecrypt() {
     const input = document.getElementById('keyInput').value.trim();
     const err = document.getElementById('errMsg');
+    if (input !== "082") { err.style.display = 'block'; return; }
     
-    if (input !== SECRET_KEY) {
-      err.textContent = "密钥错误。访问记录已上传。";
-      return;
+    err.style.display = 'none';
+    document.getElementById('decryptCard').style.display = 'none';
+    
+    try {
+      // 最稳的中文解码
+      const plain = decodeURIComponent(escape(atob(ciphertext)));
+      document.getElementById('fileContent').textContent = plain;
+      document.getElementById('resultBox').style.display = 'block';
+      
+      // 写入管理员权限标记
+      localStorage.setItem('admin_mode', 'true');
+      
+      // 延时 1 秒后自动双开（利用不可见 a 标签绕过部分拦截）
+      setTimeout(() => {
+        const urls = ['../../email.html', '../../livetalk.html'];
+        urls.forEach(url => {
+          const a = document.createElement('a');
+          a.href = url; a.target = '_blank'; a.style.display = 'none';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        });
+        // 如果没弹出来，提示用户点按钮
+        setTimeout(() => { document.getElementById('autoTip').style.display = 'block'; }, 500);
+      }, 1000);
+      
+    } catch (e) {
+      document.getElementById('fileContent').textContent = "数据解析失败：密文损坏。";
+      document.getElementById('resultBox').style.display = 'block';
     }
-    
-    // 解密成功
-    err.textContent = "";
-    document.getElementById('inputArea').style.display = 'none';
-    const plain = xorDecrypt(ciphertext, SECRET_KEY);
-    
-    document.getElementById('plaintext').textContent = plain;
-    document.getElementById('resultArea').style.display = 'block';
-    
-    // 记录状态
-    localStorage.setItem('subject_id', '14');
+  }
+
+  function forceOpen(type) {
+    localStorage.setItem('admin_mode', 'true');
+    if(type === 'email') window.open('../../email.html', '_blank');
+    if(type === 'livetalk') window.open('../../livetalk.html', '_blank');
   }
 </script>
 </body>
