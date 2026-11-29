@@ -1,3 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>留言板 · 记忆编码组</title>
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .msg { background: #fff; padding: 15px; border: 1px solid var(--line); margin-bottom: 10px; }
+  .msg .meta { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .msg .banned { color: #ccc; font-family: monospace; }
+  .post-box { background: #f4f4f4; border: 1px solid var(--line); padding: 15px; margin-top: 30px; opacity: 0.6; }
+  .post-box textarea { width: 100%; height: 60px; padding: 10px; border: 1px solid #ccc; background: #eaeaea; cursor: not-allowed; resize: none; font-family: inherit; }
+  .post-box button { padding: 8px 20px; background: #ccc; color: #777; border: none; margin-top: 10px; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <span>认知科学实验室 · 记忆编码组</span>
+  <span><a href="index.html">返回组首页</a></span>
+</div>
+<div class="wrap">
+  <h1>内部留言板</h1>
+  <p class="status-forbidden">当前处于只读模式，发布功能已禁用。</p>
+
   <div class="msg">
     <div class="meta">陈平 · 2022-10-10 09:30</div>
     <p>实验体 12 号的数据有点异常，林晚你复查一下。</p>
@@ -28,3 +52,16 @@
     <div class="meta">陈平 · 2022-10-26 08:00</div>
     <p>我没动。那是管理员最高权限的操作记录，我根本进不去。</p>
   </div>
+
+  <div class="post-box">
+    <textarea disabled placeholder="留言功能已被管理员锁定。"></textarea>
+    <button disabled>发布留言</button>
+  </div>
+
+  <p style="margin-top: 50px; font-size: 12px; text-align: right;">
+    <span class="ghost">看看源码，有些被删的东西不在表面。</span>
+  </p>
+  <!-- 被删的留言存档路径：/mcgroup/backup/guestbook/20221015.html -->
+</div>
+</body>
+</html>
