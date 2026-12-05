@@ -15,30 +15,15 @@
   <p><i>认知科学实验室-节点-04</i></p>
 
   <script>
-    // 1. 获取当前访问的路径（去掉末尾的斜杠）
+    // 当前请求的路径（去掉末尾斜杠）
     const path = location.pathname.replace(/\/+$/, '');
     
-    // 2. 这里的 BASE 替换成你的实际仓库名路径！
-    // 如果你的网址是 username.github.io/rzkxsys/ ，这里就填 '/rzkxsys'
-    // 如果是直接 username.github.io/ ，这里就填 ''
-    const BASE = '/rzkxsys'; 
-    
-    // 3. 核心拦截：如果访问的路径根本不是以我们的建设目录开头的
-    if (!path.startsWith(BASE + '/') && path !== BASE) {
-      // 直接踢回我们的建设主站
-      location.replace(BASE + '/index.html');
-    } else {
-      // 4. 如果用户已经在建设目录里了，处理内部特殊的 404 逻辑
-      
-      // 如果试图偷看 backup 目录列表
-      if (path === BASE + '/mcgroup/backup' || path === BASE + '/mcgroup/backup/') {
-        document.body.innerHTML = `
-          <h1>Index of /backup/</h1>
-          <p>Directory listing is disabled.</p>
-          <p style="color:#ccc; user-select:none;">错误：管理员拒绝访问。</p>
-        `;
-      } 
-      // 如果访问的是其他不存在的页面，就保持默认的 404 页面显示
+    if (path.endsWith('/mcgroup/backup') || path.endsWith('/mcgroup/backup/')) {
+      document.body.innerHTML = `
+        <h1>Index of /backup/</h1>
+        <p>Directory listing is disabled.</p>
+        <p style="color:#ccc; user-select:none;">错误：管理员拒绝访问。</p>
+      `;
     }
   </script>
 </body>
