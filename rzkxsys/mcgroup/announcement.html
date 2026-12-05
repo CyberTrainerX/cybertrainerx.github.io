@@ -1,38 +1,19 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>内部通告 · 记忆编码组</title>
-<link rel="stylesheet" href="../assets/base.css">
-<style>
-  .notice-item { background: #fff; padding: 20px; border: 1px solid var(--line); margin-bottom: 15px; }
-  .notice-date { color: var(--muted); font-size: 12px; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
-  .urgent { color: var(--alert); font-weight: bold; }
-</style>
-</head>
-<body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组</span>
-  <span><a href="index.html">返回组首页</a></span>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>内部通告</title><link rel="stylesheet" href="../assets/base.css"></head><body>
+<div class="layout">
+  <div class="sidebar"><h2>记忆编码组</h2><a href="index.html">组内首页</a><a href="announcement.html" class="active">内部通告</a><a href="project.html">研究计划</a><a href="about.html">成员列表</a><a href="guestbook.html">留言板</a><a href="email.html">内部邮箱</a><a href="livetalk.html">在线交流</a><a href="files.html">研究资料</a></div>
+  <div class="main"><div class="topbar"><span>系统通知</span></div><div class="content"><div id="noticeList"></div></div></div>
 </div>
-<div class="wrap">
-  <h1>内部通告</h1>
-  
-  <div class="notice-item">
-    <div class="notice-date">2022-11-04 08:00 | 发布者：系统管理员</div>
-    <p class="urgent">[紧急通知] 记忆编码组服务器遭受未知来源的数据篡改。目前正在排查。</p>
-    <p>请所有组员暂停一切非必要的数据读取操作。如发现异常，请立刻断网并联系系统管理组。</p>
-  </div>
-
-  <div class="notice-item">
-    <div class="notice-date">2022-10-25 14:00 | 发布者：陈平</div>
-    <p>关于12号受试者的脑波异常报告已提交，但被上级驳回，理由是“数据不具复现性”。请大家继续按原定频率进行实验。</p>
-  </div>
-
-  <div class="notice-item">
-    <div class="notice-date">2022-10-20 09:30 | 发布者：系统管理员</div>
-    <p>研究员李力因违反实验室安全条例，已被调离本组。其所有权限（含研究资料与留言板）已冻结，请勿再尝试联系。</p>
-  </div>
-</div>
-</body>
-</html>
+<script>
+const notices=[
+{date:"2022-11-04 08:00",user:"系统管理员",text:"[紧急通知] 记忆编码组服务器遭受未知来源的数据篡改。目前正在排查。请所有组员暂停一切非必要的数据读取操作。"},
+{date:"2022-11-01 09:00",user:"陈平",text:"12号受试者的脑波数据已封存。林晚，请停止你的越权操作。"},
+{date:"2022-10-28 14:00",user:"系统管理员",text:"关于网络准入控制的升级通知：即日起，访问 backup 目录需要二级密钥认证。"},
+{date:"2022-10-25 14:00",user:"陈平",text:"关于12号受试者的脑波异常报告已提交，但被上级驳回，理由是“数据不具复现性”。"},
+{date:"2022-10-22 10:00",user:"人事部",text:"关于李力研究员的违规处理决定：因其擅自下载核心数据，即日起停职接受调查。"},
+{date:"2022-10-20 09:30",user:"系统管理员",text:"研究员李力因违反实验室安全条例，已被调离本组。其所有权限已冻结，请勿再尝试联系。"},
+{date:"2022-10-15 08:00",user:"设备科",text:"观察室白噪音设备已检修完毕。请注意：40Hz 频率可能导致部分人员产生轻度幻觉，属正常现象。"},
+{date:"2022-10-01 09:00",user:"陈平",text:"国庆期间实验室保持运转，参与 12 号实验的人员排班表已发至各位邮箱。"},
+{date:"2022-09-20 10:00",user:"系统管理员",text:"关于增加内网防火墙等级的通知。近期发现有外部 IP 尝试扫描我们的节点。"},
+{date:"2022-09-15 15:00",user:"陈平",text:"欢迎林晚研究员正式加入记忆编码组。12号实验即将启动，请尽快熟悉资料。"}];
+document.getElementById('noticeList').innerHTML=notices.map(n=>`<div class="card" style="margin-bottom:15px;"><p style="color:var(--muted);font-size:12px;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:10px;">${n.date} | 发布者：${n.user}</p><p>${n.text}</p></div>`).join('');
+</script></body></html>
