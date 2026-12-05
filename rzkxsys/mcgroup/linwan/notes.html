@@ -1,52 +1,18 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>研究笔记 · 林晚</title>
-<link rel="stylesheet" href="../../assets/base.css">
-</head>
-<body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组</span>
-  <span><a href="index.html">返回个人主页</a></span>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>研究笔记</title><link rel="stylesheet" href="../../assets/base.css"></head><body>
+<div class="layout">
+  <div class="sidebar"><h2>林晚</h2><a href="../index.html">返回组内</a><a href="notes.html" class="active">研究笔记</a><a href="posts.html">个人动态</a></div>
+  <div class="main"><div class="topbar"><span>笔记归档</span></div>
+    <div class="content"><div class="card"><h2>笔记目录</h2><ul style="line-height:2;">
+      <li><a href="?date=1005">2022-10-05</a></li><li><a href="?date=1012">2022-10-12</a></li>
+      <li><a href="?date=1018">2022-10-18</a></li><li><a href="?date=1028">2022-10-28</a></li>
+      <li><a href="?date=1030">2022-10-30</a></li><li><a href="?date=1103">2022-11-03</a></li>
+    </ul>
+    <div id="content" style="margin-top:20px;padding:20px;background:#f9f9f9;border:1px solid #ddd;"></div>
+    </div></div>
+  </div>
 </div>
-<div class="wrap" id="app"></div>
-
 <script>
-  const params = new URLSearchParams(location.search);
-  const date = params.get('date');
-  const app = document.getElementById('app');
-
-  if (!date) {
-    app.innerHTML = `
-      <h1>研究笔记目录</h1>
-      <ul>
-        <li><a href="?date=20221005">2022年10月5日</a></li>
-        <li><a href="?date=20221012">2022年10月12日</a></li>
-        <li><a href="?date=20221018">2022年10月18日</a></li>
-        <li><a href="?date=20221028">2022年10月28日</a></li>
-        <li><a href="?date=20221030">2022年10月30日</a></li>
-        <li><a href="?date=20221103">2022年11月3日</a></li>
-      </ul>
-      <p style="margin-top:30px; font-size:12px; color:var(--muted);">只显示最近的记录。</p>
-    `;
-  } else {
-    fetch(`notes/${date}.txt`)
-      .then(res => {
-        if (!res.ok) throw new Error();
-        return res.text();
-      })
-      .then(text => {
-        app.innerHTML = `
-          <p><a href="notes.html">← 返回目录</a></p>
-          <div style="background:#fff; padding:20px; border:1px solid var(--line); white-space:pre-wrap; line-height:1.8;">${text}</div>
-          <p style="margin-top:30px; font-size:12px; color:var(--muted);">文件路径：/notes/${date}.txt</p>
-        `;
-      })
-      .catch(() => {
-        app.innerHTML = `<h2>404 未找到</h2><p>该日期的笔记不存在或已被销毁。</p><p><a href="notes.html">返回目录</a></p>`;
-      });
-  }
-</script>
-</body>
-</html>
+const p=new URLSearchParams(location.search).get('date');const c=document.getElementById('content');
+const d={"1005":"12号进去了。仪器疯狂闪烁。他盯着单面镜说：林晚，你也在里面。","1012":"陈平说12号数据不稳。录音里有个声音。","1018":"李力被开除了。他说在backup里看到了上一批的日记。我们只是第12批实验体。","1028":"回收率太低。墙太白了，呆久了眼睛疼。","1030":"管理员警告我别查13号。但录音里明明在喊我的名字。我把自己写进名单了。","1103":"如果我明天没更新，说明我进去了。别找我。"};
+c.innerHTML=p?`<p>${d[p]||'404 未找到'}</p>`:'<p>请选择日期</p>';
+</script></body></html>
