@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>WARNING</title>
+<style>body{margin:0;background:#000;color:#fff;font-family:monospace;display:flex;justify-content:center;align-items:center;height:100vh;overflow:hidden}#terminal{width:80%;max-width:600px;font-size:20px;line-height:2}.line{margin:10px 0;opacity:0;transition:opacity .5s}.line.show{opacity:1}.red{color:#f00;font-weight:bold}.shake{animation:sh .15s infinite}@keyframes sh{0%{transform:translate(2px,1px)}25%{transform:translate(-2px,-1px)}50%{transform:translate(-3px,0)}75%{transform:translate(3px,2px)}100%{transform:translate(1px,-2px)}}</style></head><body>
+<div id="terminal"></div>
+<script>
+localStorage.setItem('subject_id','14');
+const lines=["[ 连接被强制中断 ]","[ 门把手转动了 ]","[ 你看到了一双毫无感情的眼睛 ]","[ 管理员：终于抓到你了，14号。 ]","[ 实验体 14 号登记完成。 ]","[ 你的意识即将被重新编码。 ]","[ 访问中止。 ]"];
+let i=0;function play(){if(i<lines.length){const d=document.createElement('div');d.className='line';if(lines[i].includes('门把手')||lines[i].includes('眼睛')){d.classList.add('red');document.body.classList.add('shake');}if(lines[i].includes('登记完成')){document.body.classList.remove('shake');document.body.style.backgroundColor='#300';}d.textContent=lines[i];document.getElementById('terminal').appendChild(d);setTimeout(()=>d.classList.add('show'),50);i++;setTimeout(play,1500);}else{setTimeout(()=>{location.replace('../index.html');},4000);}}play();
+</script></body></html>
