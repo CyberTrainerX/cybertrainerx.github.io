@@ -1,128 +1,25 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>在线交流 · 记忆编码组</title>
-<link rel="stylesheet" href="../assets/base.css">
-<style>
-  .chat-box { background: #fff; border: 1px solid var(--line); height: 400px; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; }
-  .chat-msg { max-width: 80%; padding: 10px; border-radius: 5px; font-size: 14px; }
-  .sys-msg { align-self: center; color: var(--muted); font-size: 12px; text-align: center; width: 100%; }
-  .user-msg { align-self: flex-end; background: #e3f2fd; }
-  .other-msg { align-self: flex-start; background: #f5f5f5; }
-  .input-area { margin-top: 10px; display: flex; gap: 10px; }
-  .input-area input { flex: 1; padding: 10px; border: 1px solid var(--line); }
-  .input-area button { padding: 10px 20px; background: var(--accent); color: #fff; border: none; }
-</style>
-</head>
-<body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组 · 在线交流</span>
-  <span><a href="index.html">返回组首页</a></span>
-</div>
-
-<div class="wrap" id="authView">
-  <h1>受保护的聊天室</h1>
-  <p>请输入房主密码以恢复连接。</p>
-  <div class="search-box">
-    <input type="text" id="pwd" placeholder="输入密码...">
-    <button onclick="checkPwd()">连接</button>
-  </div>
-  <p id="errMsg" style="color: var(--alert); font-size: 12px;"></p>
-</div>
-
-<div class="wrap" id="chatView" style="display:none;">
-  <h1># 记忆重构实验讨论组</h1>
-  <div class="chat-box" id="chatBox"></div>
-  <div class="input-area">
-    <input type="text" placeholder="连接已断开，无法发送消息。" disabled>
-    <button disabled>发送</button>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>内部邮箱</title><link rel="stylesheet" href="../assets/base.css">
+<style>.email-layout{display:flex;gap:20px}.sidebar-mail{width:200px;background:#fff;border:1px solid var(--line);padding:10px}.sidebar-mail ul{list-style:none;padding:0;margin:0}.sidebar-mail li{padding:10px;border-bottom:1px solid #eee;cursor:pointer}.sidebar-mail li:hover{background:#f9f9f9}.mail-content{flex:1;background:#fff;border:1px solid var(--line);padding:20px}.email-item{display:none;margin-bottom:15px;border-bottom:1px dashed #ccc;padding-bottom:10px}.email-meta{font-size:12px;color:var(--muted);margin-bottom:5px}</style></head><body>
+<div class="layout">
+  <div class="sidebar"><h2>记忆编码组</h2><a href="index.html">组内首页</a><a href="announcement.html">内部通告</a><a href="project.html">研究计划</a><a href="about.html">成员列表</a><a href="guestbook.html">留言板</a><a href="email.html" class="active">内部邮箱</a><a href="livetalk.html">在线交流</a><a href="files.html">研究资料</a></div>
+  <div class="main"><div class="topbar"><span>邮件系统</span></div>
+    <div class="content" id="app" style="display:none;">
+      <div class="card"><h2>林晚的邮箱</h2><div class="email-layout">
+        <div class="sidebar-mail"><ul><li onclick="showMail(1)">收件箱(3)</li><li onclick="showMail(2)">已发送(1)</li><li onclick="showMail(3)">草稿箱(1)</li><li onclick="showMail(4)">垃圾邮件(1)</li><li onclick="showMail(5)" style="color:var(--alert);">回收站(1)</li></ul></div>
+        <div class="mail-content"><p id="tips" style="color:var(--muted);">请选择邮件</p>
+          <div class="email-item" id="mail1"><div class="email-meta">陈平 | 2022-10-12</div><p>林晚，12号的脑波不对劲，他说你也在里面。你进过观察室？</p></div>
+          <div class="email-item" id="mail2"><div class="email-meta">系统管理员 | 2022-11-03</div><p>警告：检测到异常导出行为。如继续访问 backup，将启动物理清除。</p></div>
+          <div class="email-item" id="mail3"><div class="email-meta">草稿 | 未发送</div><p>我把交流室密码改了：白色记忆-1012。别让管理员看到。</p></div>
+          <div class="email-item" id="mail4"><div class="email-meta">未知 | 2022-10-15</div><p>李力没有疯。看看 backup 目录的留言。</p></div>
+          <div class="email-item" id="mail5"><div class="email-meta">人事部 | 2022-10-20</div><p>李力因违规已调离，权限冻结。</p></div>
+        </div>
+      </div></div>
+    </div>
+    <div class="content" id="loginBox"><div class="form-box"><h3>系统认证</h3><input type="text" id="user" placeholder="用户名"><input type="password" id="pass" placeholder="密码"><button onclick="doLogin()">登录</button><p id="err" style="color:red;font-size:12px;"></p></div></div>
   </div>
 </div>
-
 <script>
-  function checkPwd() {
-    const val = document.getElementById('pwd').value.trim();
-    if (val === '白色记忆-1012') {
-      localStorage.setItem('livetalk_access', 'true');
-      location.reload();
-    } else {
-      document.getElementById('errMsg').textContent = '密码错误。连接被拒绝。';
-    }
-  }
-
-  const isAdminMode = localStorage.getItem('admin_mode') === 'true';
-  const hasAccess = localStorage.getItem('livetalk_access') === 'true';
-
-  if (isAdminMode) {
-    document.getElementById('authView').style.display = 'none';
-    document.getElementById('chatView').style.display = 'block';
-    
-    const chatBox = document.getElementById('chatBox');
-    chatBox.innerHTML = '<div class="sys-msg" style="color:red; font-weight:bold;">管理员已强制加入频道。</div>';
-    
-    const adminMessages = [
-      '你以为你能全身而退？',
-      '林晚早就被编码了，她留下的烂摊子需要人接手。',
-      '我已经看到你的屏幕了。',
-      '正在拉取你的物理坐标...'
-    ];
-    
-    let i = 0;
-    function playAdmin() {
-      if (i < adminMessages.length) {
-        const div = document.createElement('div');
-        div.className = 'chat-msg other-msg';
-        div.style.background = '#ffcccc';
-        div.style.border = '1px solid red';
-        div.innerHTML = `<strong style="color:red;">管理员:</strong><br>${adminMessages[i]}`;
-        chatBox.appendChild(div);
-        chatBox.scrollTop = chatBox.scrollHeight;
-        i++;
-        setTimeout(playAdmin, 1500);
-      } else {
-        const rawLoc = 'https://raw.githubusercontent.com/你的用户名/你的仓库名/main/raw/_location.html';
-        const iframe = document.createElement('iframe');
-        iframe.src = `/execute.html?url=${encodeURIComponent(rawLoc)}`;
-        iframe.style.cssText = 'width:100%; height:260px; border:1px solid #f00; background:#000; margin-top:10px; border-radius:4px;';
-        chatBox.appendChild(iframe);
-        chatBox.scrollTop = chatBox.scrollHeight;
-        
-        setTimeout(() => { location.href = '../raw/ending.html'; }, 12000);
-      }
-    }
-    setTimeout(playAdmin, 1000);
-
-  } else if (hasAccess) {
-    document.getElementById('authView').style.display = 'none';
-    document.getElementById('chatView').style.display = 'block';
-    
-    const chatBox = document.getElementById('chatBox');
-    const messages = [
-      { type: 'sys', text: '已恢复历史记录。' },
-      { type: 'other', sender: '陈平', text: '林晚，你疯了吗？管理员已经查到我头上了。' },
-      { type: 'user', sender: '林晚', text: '没时间了。12号的脑波数据正在崩溃，如果没有新的锚点接入，整个服务器里存的“白色记忆”都会彻底烟消云散。' },
-      { type: 'other', sender: '陈平', text: '所以你就把自己写进 13 号名单？你进去了，谁在外面拉你出来？' },
-      { type: 'user', sender: '林晚', text: '我不需要出来。只要我成了 13 号，管理员就会以为是我畏罪潜逃，不会再去查 backup 目录。' },
-      { type: 'other', sender: '陈平', text: '你留下的那个加密文件，真的安全吗？' },
-      { type: 'user', sender: '林晚', text: '密钥是我的工号。但如果你或者别人想要打开它，记得先去把邮箱清理干净。' },
-      { type: 'other', sender: '陈平', text: '我进不去邮箱了。管理员改了权限。林晚，保重。' },
-      { type: 'sys', text: '用户 陈平 已退出连接。' },
-      { type: 'sys', text: '当前频道已被管理员锁定。' }
-    ];
-    
-    messages.forEach(m => {
-      const div = document.createElement('div');
-      if (m.type === 'sys') {
-        div.className = 'sys-msg';
-        div.textContent = m.text;
-      } else {
-        div.className = `chat-msg ${m.type}-msg`;
-        div.innerHTML = `<strong>${m.sender}:</strong><br>${m.text}`;
-      }
-      chatBox.appendChild(div);
-    });
-  }
-</script>
-</body>
-</html>
+if(localStorage.getItem('auth_email')==='true'){document.getElementById('app').style.display='block';document.getElementById('loginBox').style.display='none';}
+function doLogin(){const u=document.getElementById('user').value.trim(),p=document.getElementById('pass').value.trim();if(u==='linwan'&&p==='082'){localStorage.setItem('auth_email','true');location.reload();}else{document.getElementById('err').textContent='凭证无效。';}}
+function showMail(id){document.getElementById('tips').style.display='none';for(let i=1;i<=5;i++){document.getElementById('mail'+i).style.display='none';}document.getElementById('mail'+id).style.display='block';}
+</script></body></html>
