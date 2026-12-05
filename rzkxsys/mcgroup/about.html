@@ -1,37 +1,11 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>关于记忆编码组</title>
-<link rel="stylesheet" href="../assets/base.css">
-</head>
-<body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组</span>
-  <span><a href="index.html">返回组首页</a></span>
-</div>
-<div class="wrap">
-  <h1>关于记忆编码组</h1>
-  <p>本组致力于研究人类大脑在海马体受损后的记忆重塑与编码机制。</p>
-  
-  <h2>组内成员</h2>
-  <ul>
-    <li>陈平（组长） - <span class="status-forbidden">已调离</span></li>
-    <li>李力（研究员） - <span class="status-forbidden">已调离</span></li>
-    <li><a href="#" id="linwanLink">林晚（研究员）</a> - <span style="color:green;">正常</span></li>
-  </ul>
-
-  <p style="margin-top:40px; font-size:12px; color:var(--muted);">
-    * 如需联系，请使用内部邮箱。
-  </p>
-</div>
-
-<script>
-  document.getElementById('linwanLink').addEventListener('click', function(e) {
-    e.preventDefault();
-    localStorage.setItem('email_access', 'true');
-    location.href = 'email.html';
-  });
-</script>
-</body>
-</html>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>成员列表</title><link rel="stylesheet" href="../assets/base.css"></head><body>
+<div class="layout">
+  <div class="sidebar"><h2>记忆编码组</h2><a href="index.html">组内首页</a><a href="announcement.html">内部通告</a><a href="project.html">研究计划</a><a href="about.html" class="active">成员列表</a><a href="guestbook.html">留言板</a><a href="email.html">内部邮箱</a><a href="livetalk.html">在线交流</a><a href="files.html">研究资料</a></div>
+  <div class="main"><div class="topbar"><span>系统设置 · 成员列表</span></div>
+    <div class="content"><div class="card"><h2>组内成员</h2><ul style="line-height:2;">
+      <li><strong>陈平（组长）</strong> - <span class="status-forbidden">权限已收回</span></li>
+      <li><strong>李力（研究员）</strong> - <span class="status-forbidden">权限已收回</span></li>
+      <li><strong>林晚（研究员）</strong> - <span style="color:green;">正常</span> (工号: 082)</li>
+    </ul></div></div>
+  </div>
+</div></body></html>
