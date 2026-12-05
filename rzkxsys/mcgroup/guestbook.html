@@ -1,67 +1,19 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>留言板 · 记忆编码组</title>
-<link rel="stylesheet" href="../assets/base.css">
-<style>
-  .msg { background: #fff; padding: 15px; border: 1px solid var(--line); margin-bottom: 10px; }
-  .msg .meta { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-  .msg .banned { color: #ccc; font-family: monospace; }
-  .post-box { background: #f4f4f4; border: 1px solid var(--line); padding: 15px; margin-top: 30px; opacity: 0.6; }
-  .post-box textarea { width: 100%; height: 60px; padding: 10px; border: 1px solid #ccc; background: #eaeaea; cursor: not-allowed; resize: none; font-family: inherit; }
-  .post-box button { padding: 8px 20px; background: #ccc; color: #777; border: none; margin-top: 10px; cursor: not-allowed; }
-</style>
-</head>
-<body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组</span>
-  <span><a href="index.html">返回组首页</a></span>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>留言板</title><link rel="stylesheet" href="../assets/base.css">
+<style>.msg-card{background:#fff;padding:15px;border:1px solid var(--line);margin-bottom:12px;border-radius:4px}.msg-meta{font-size:12px;color:var(--muted);margin-bottom:5px;border-bottom:1px dashed #eee;padding-bottom:5px}.banned{color:#ccc;font-family:monospace}</style></head><body>
+<div class="layout">
+  <div class="sidebar"><h2>记忆编码组</h2><a href="index.html">组内首页</a><a href="announcement.html">内部通告</a><a href="project.html">研究计划</a><a href="about.html">成员列表</a><a href="guestbook.html" class="active">留言板</a><a href="email.html">内部邮箱</a><a href="livetalk.html">在线交流</a><a href="files.html">研究资料</a></div>
+  <div class="main"><div class="topbar"><span>系统通知 · 内部留言板</span></div>
+    <div class="content"><div class="card">
+      <h2>留言板（只读模式）</h2><p style="color:var(--alert);margin-bottom:20px;">发布功能已被管理员锁定。</p>
+      <div id="msgList"></div>
+      <p style="margin-top:50px;font-size:12px;text-align:right;color:#aaa;"><span class="ghost">看看源码，有些被删的东西不在表面。</span></p>
+      <!-- 被删的留言存档路径：/mcgroup/backup/guestbook/20221015.html -->
+      <div style="text-align:right;margin-top:10px;"><a href="https://raw.githubusercontent.com/你的用户名/你的仓库名/main/mcgroup/guestbook.html" target="_blank" style="font-size:12px;color:#bbb;text-decoration:none;">[ System Data Snapshot / 原始档 ]</a></div>
+    </div></div>
+  </div>
 </div>
-<div class="wrap">
-  <h1>内部留言板</h1>
-  <p class="status-forbidden">当前处于只读模式，发布功能已禁用。</p>
-
-  <div class="msg">
-    <div class="meta">陈平 · 2022-10-10 09:30</div>
-    <p>实验体 12 号的数据有点异常，林晚你复查一下。</p>
-  </div>
-  <div class="msg">
-    <div class="meta">林晚 · 2022-10-11 14:20</div>
-    <p>收到。可能是环境音频率干扰了编码过程，我换个白噪音试试。</p>
-  </div>
-  <div class="msg">
-    <div class="meta">李力 · 2022-10-18 02:15</div>
-    <p>你们难道没发现吗？backup 目录里的那些“归档文件”，里面记录的东西跟我们现在的实验一模一样。</p>
-    <p>我们不是第一批。我们只是第 12 批。</p>
-  </div>
-  <div class="msg">
-    <div class="meta">李力 · 2022-10-19 03:30</div>
-    <p>为什么我的权限被降级了？连文件都看不了。是管理员锁了我的账号吗？</p>
-  </div>
-  <div class="msg">
-    <div class="meta">未知用户 · 2022-10-22 00:00</div>
-    <p class="banned">[该留言包含敏感信息，已被管理员屏蔽]</p>
-    <p class="banned">[数据提取失败：?? 看见 ?? 墙 ?? 白色]</p>
-  </div>
-  <div class="msg">
-    <div class="meta">林晚 · 2022-10-25 23:40</div>
-    <p>陈平，你动我笔记了？</p>
-  </div>
-  <div class="msg">
-    <div class="meta">陈平 · 2022-10-26 08:00</div>
-    <p>我没动。那是管理员最高权限的操作记录，我根本进不去。</p>
-  </div>
-
-  <div class="post-box">
-    <textarea disabled placeholder="留言功能已被管理员锁定。"></textarea>
-    <button disabled>发布留言</button>
-  </div>
-
-  <p style="margin-top: 50px; font-size: 12px; text-align: right;">
-    <span class="ghost">看看源码，有些被删的东西不在表面。</span>
-  </p>
-  <!-- 被删的留言存档路径：/mcgroup/backup/guestbook/20221015.html -->
-</div>
-</body>
-</html>
+<script>
+const msgs=[
+{u:"陈平",t:"2022-09-16 10:00",c:"林晚，入职手续办好了，工位在观察室隔壁。"},{u:"林晚",t:"2022-09-16 10:30",c:"收到，谢谢组长。"},{u:"李力",t:"2022-09-20 14:00",c:"这白噪音听得我头疼，设备科能不能调低点？"},{u:"陈平",t:"2022-09-20 14:15",c:"为了数据准确性，暂时不能调。"},{u:"设备科",t:"2022-09-25 09:00",c:"12号观察室的单面镜已经安装完毕。"},{u:"林晚",t:"2022-10-02 11:00",c:"12号受试者的情绪很不稳定，我申请暂停实验。"},{u:"陈平",t:"2022-10-02 11:30",c:"上级驳回了。继续观察。"},{u:"李力",t:"2022-10-10 15:00",c:"我总觉得单面镜后面站了个人，但回头看又没人。"},{u:"陈平",t:"2022-10-10 15:10",c:"李力，你这是疲劳导致的幻觉，去休息室睡一觉。"},{u:"林晚",t:"2022-10-12 08:00",c:"12号在昏迷中一直重复一句话，不太对劲。"},{u:"未知用户",t:"2022-10-12 08:05",c:"林晚，你也在里面。"},{u:"林晚",t:"2022-10-12 08:10",c:"谁发的？管理员查一下这个IP！"},{u:"系统管理员",t:"2022-10-12 08:15",c:"[该留言已被管理员屏蔽]"},{u:"李力",t:"2022-10-14 02:00",c:"有人吗？实验室的灯怎么自己关了？"},{u:"李力",t:"2022-10-14 02:05",c:"我听见观察室里有哭声。"},{u:"系统管理员",t:"2022-10-14 02:10",c:"[该留言已被管理员屏蔽]"},{u:"李力",t:"2022-10-15 03:00",c:"我终于进去了，那个backup目录。里面全是我们。"},{u:"陈平",t:"2022-10-15 08:00",c:"李力，你疯了？谁让你进backup的！"},{u:"林晚",t:"2022-10-15 08:30",c:"backup里到底有什么？陈平你为什么这么紧张？"},{u:"人事部",t:"2022-10-20 09:00",c:"通知：李力研究员因严重违规，已被调离。账号冻结。"},{u:"林晚",t:"2022-10-20 10:00",c:"你们把李力怎么了？他昨天还在跟我发消息！"},{u:"陈平",t:"2022-10-20 10:30",c:"林晚，做好你分内的事。不要多问。"},{u:"未知用户",t:"2022-10-22 00:00",c:"往墙上看，白色的地方有字。"},{u:"林晚",t:"2022-10-22 00:10",c:"你到底是谁？"},{u:"系统管理员",t:"2022-10-22 00:15",c:"[该留言已被管理员屏蔽]"},{u:"林晚",t:"2022-10-25 23:40",c:"陈平，你动我笔记了？"},{u:"陈平",t:"2022-10-26 08:00",c:"我没动。那是管理员最高权限的操作记录。"},{u:"林晚",t:"2022-10-28 14:00",c:"12号的脑波彻底平了，他死了对吗。"},{u:"陈平",t:"2022-10-28 14:30",c:"这不是死，是深度解离。"},{u:"林晚",t:"2022-11-01 23:00",c:"我要去找李力说的那个真相。哪怕代价是变成13号。"},{u:"系统管理员",t:"2022-11-03 23:59",c:"警告：检测到林晚账号有异常操作。即将锁定。"}];
+document.getElementById('msgList').innerHTML=msgs.map(m=>m.c.includes("屏蔽")?`<div class="msg-card"><div class="msg-meta">${m.u} · ${m.t}</div><p class="banned">[该留言包含敏感信息，已被管理员屏蔽]</p></div>`:`<div class="msg-card"><div class="msg-meta">${m.u} · ${m.t}</div><p>${m.c}</p></div>`).join('');
+</script></body></html>
