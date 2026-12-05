@@ -37,7 +37,8 @@
         <!-- 被删的留言存档路径：/mcgroup/backup/guestbook/20221015.html -->
         
         <div style="text-align:right;margin-top:10px;">
-          <a id="rawLink" href="#" target="_blank" style="font-size:12px;color:#bbb;text-decoration:none;display:none;">[ System Data Snapshot / 原始档 ]</a>
+          <!-- 直接指向你真实的 raw 路径 -->
+          <a href="https://raw.githubusercontent.com/cybertrainerx/cybertrainerx.github.io/main/mcgroup/guestbook.html" target="_blank" style="font-size:12px;color:#bbb;text-decoration:none;">[ System Data Snapshot / 原始档 ]</a>
         </div>
       </div>
     </div>
@@ -47,23 +48,7 @@
   const msgs = [
     { u: "陈平", t: "2022-09-16 10:00", c: "林晚，入职手续办好了，工位在观察室隔壁。" }, { u: "林晚", t: "2022-09-16 10:30", c: "收到，谢谢组长。" }, { u: "李力", t: "2022-09-20 14:00", c: "这白噪音听得我头疼，设备科能不能调低点？" }, { u: "陈平", t: "2022-09-20 14:15", c: "为了数据准确性，暂时不能调。" }, { u: "设备科", t: "2022-09-25 09:00", c: "12号观察室的单面镜已经安装完毕。" }, { u: "林晚", t: "2022-10-02 11:00", c: "12号受试者的情绪很不稳定，我申请暂停实验。" }, { u: "陈平", t: "2022-10-02 11:30", c: "上级驳回了。继续观察。" }, { u: "李力", t: "2022-10-10 15:00", c: "我总觉得单面镜后面站了个人，但回头看又没人。" }, { u: "陈平", t: "2022-10-10 15:10", c: "李力，你这是疲劳导致的幻觉，去休息室睡一觉。" }, { u: "林晚", t: "2022-10-12 08:00", c: "12号在昏迷中一直重复一句话，不太对劲。" }, { u: "未知用户", t: "2022-10-12 08:05", c: "林晚，你也在里面。" }, { u: "林晚", t: "2022-10-12 08:10", c: "谁发的？管理员查一下这个IP！" }, { u: "系统管理员", t: "2022-10-12 08:15", c: "[该留言已被管理员屏蔽]" }, { u: "李力", t: "2022-10-14 02:00", c: "有人吗？实验室的灯怎么自己关了？" }, { u: "李力", t: "2022-10-14 02:05", c: "我听见观察室里有哭声。" }, { u: "系统管理员", t: "2022-10-14 02:10", c: "[该留言已被管理员屏蔽]" }, { u: "李力", t: "2022-10-15 03:00", c: "我终于进去了，那个backup目录。里面全是我们。" }, { u: "陈平", t: "2022-10-15 08:00", c: "李力，你疯了？谁让你进backup的！" }, { u: "林晚", t: "2022-10-15 08:30", c: "backup里到底有什么？陈平你为什么这么紧张？" }, { u: "人事部", t: "2022-10-20 09:00", c: "通知：李力研究员因严重违规，已被调离。账号冻结。" }, { u: "林晚", t: "2022-10-20 10:00", c: "你们把李力怎么了？他昨天还在跟我发消息！" }, { u: "陈平", t: "2022-10-20 10:30", c: "林晚，做好你分内的事。不要多问。" }, { u: "未知用户", t: "2022-10-22 00:00", c: "往墙上看，白色的地方有字。" }, { u: "林晚", t: "2022-10-22 00:10", c: "你到底是谁？" }, { u: "系统管理员", t: "2022-10-22 00:15", c: "[该留言已被管理员屏蔽]" }, { u: "林晚", t: "2022-10-25 23:40", c: "陈平，你动我笔记了？" }, { u: "陈平", t: "2022-10-26 08:00", c: "我没动。那是管理员最高权限的操作记录。" }, { u: "林晚", t: "2022-10-28 14:00", c: "12号的脑波彻底平了，他死了对吗。" }, { u: "陈平", t: "2022-10-28 14:30", c: "这不是死，是深度解离。" }, { u: "林晚", t: "2022-11-01 23:00", c: "我要去找李力说的那个真相。哪怕代价是变成13号。" }, { u: "系统管理员", t: "2022-11-03 23:59", c: "警告：检测到林晚账号有异常操作。即将锁定。" }
   ];
-  
   document.getElementById('msgList').innerHTML = msgs.map(m => m.c.includes("屏蔽") ? `<div class="msg-card"><div class="msg-meta">${m.u} · ${m.t}</div><p class="banned">[该留言包含敏感信息，已被管理员屏蔽]</p></div>` : `<div class="msg-card"><div class="msg-meta">${m.u} · ${m.t}</div><p>${m.c}</p></div>`).join('');
-
-  // 【自动识别当前 GitHub Pages 路径并生成原始档链接】
-  window.addEventListener('DOMContentLoaded', () => {
-    const rawLink = document.getElementById('rawLink');
-    if (location.hostname.includes('github.io')) {
-      const pathParts = location.pathname.split('/');
-      const repoName = pathParts[1]; // 获取仓库名
-      const userName = location.hostname.split('.')[0]; // 获取用户名
-      rawLink.href = `https://raw.githubusercontent.com/${userName}/${repoName}/main${location.pathname}`;
-      rawLink.style.display = 'inline-block';
-    } else {
-      // 如果是本地或非 GitHub 环境，隐藏
-      rawLink.style.display = 'none';
-    }
-  });
 </script>
 </body>
 </html>
