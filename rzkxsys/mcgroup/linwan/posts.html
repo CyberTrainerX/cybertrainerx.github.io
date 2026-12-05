@@ -1,10 +1,34 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>个人动态</title><link rel="stylesheet" href="../../assets/base.css"></head><body>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>个人动态 · 林晚</title>
+<link rel="stylesheet" href="../../assets/base.css">
+</head>
+<body>
 <div class="layout">
-  <div class="sidebar"><h2>林晚</h2><a href="../index.html">返回组内</a><a href="notes.html">研究笔记</a><a href="posts.html" class="active">个人动态</a></div>
-  <div class="main"><div class="topbar"><span>动态</span></div>
+  <div class="sidebar">
+    <h2>林晚的空间</h2>
+    <a href="../index.html">返回组内</a>
+    <a href="notes.html">研究笔记</a>
+    <a href="posts.html" class="active">个人动态</a>
+  </div>
+  <div class="main">
+    <div class="topbar"><span>动态时间线</span></div>
     <div class="content" id="list"></div>
   </div>
 </div>
 <script>
-let html='';for(let i=1;i<=12;i++){const isWork=i===3||i===8;html+=`<div class="card" style="margin-bottom:15px;"><p style="color:var(--muted);font-size:12px;">2022-10-${i.toString().padStart(2,'0')}</p><p>${isWork?'今天完成了实验数据的初步清洗，有些异常值需要复查。':'今天实验室的盒饭很难吃。观察室的墙太白了，盯久了有点头晕。'}</p></div>`;}document.getElementById('list').innerHTML=html;
-</script></body></html>
+  let html = '';
+  for (let i = 1; i <= 12; i++) {
+    const isWork = i === 3 || i === 8;
+    const text = isWork ? '今天完成了12号实验数据的初步清洗，有些异常值需要复查。' : '今天实验室的盒饭很难吃。观察室的墙太白了，盯久了有点头晕。';
+    html += `<div class="card" style="margin-bottom:15px;">
+      <p style="color:var(--muted);font-size:12px;">2022-10-${i.toString().padStart(2,'0')}</p>
+      <p>${text}</p>
+    </div>`;
+  }
+  document.getElementById('list').innerHTML = html;
+</script>
+</body>
+</html>
