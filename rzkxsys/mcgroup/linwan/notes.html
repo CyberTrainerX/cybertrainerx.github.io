@@ -1,18 +1,56 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>研究笔记</title><link rel="stylesheet" href="../../assets/base.css"></head><body>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>研究笔记 · 林晚</title>
+<link rel="stylesheet" href="../../assets/base.css">
+</head>
+<body>
 <div class="layout">
-  <div class="sidebar"><h2>林晚</h2><a href="../index.html">返回组内</a><a href="notes.html" class="active">研究笔记</a><a href="posts.html">个人动态</a></div>
-  <div class="main"><div class="topbar"><span>笔记归档</span></div>
-    <div class="content"><div class="card"><h2>笔记目录</h2><ul style="line-height:2;">
-      <li><a href="?date=1005">2022-10-05</a></li><li><a href="?date=1012">2022-10-12</a></li>
-      <li><a href="?date=1018">2022-10-18</a></li><li><a href="?date=1028">2022-10-28</a></li>
-      <li><a href="?date=1030">2022-10-30</a></li><li><a href="?date=1103">2022-11-03</a></li>
-    </ul>
-    <div id="content" style="margin-top:20px;padding:20px;background:#f9f9f9;border:1px solid #ddd;"></div>
-    </div></div>
+  <div class="sidebar">
+    <h2>林晚的空间</h2>
+    <a href="../index.html">返回组内</a>
+    <a href="notes.html" class="active">研究笔记</a>
+    <a href="posts.html">个人动态</a>
+  </div>
+  <div class="main">
+    <div class="topbar"><span>笔记归档</span></div>
+    <div class="content">
+      <div class="card">
+        <h2>笔记目录</h2>
+        <ul style="line-height: 2;">
+          <li><a href="?date=1005">2022-10-05</a></li>
+          <li><a href="?date=1012">2022-10-12</a></li>
+          <li><a href="?date=1018">2022-10-18</a></li>
+          <li><a href="?date=1025">2022-10-25</a></li>
+          <li><a href="?date=1028">2022-10-28</a></li>
+          <li><a href="?date=1030">2022-10-30</a></li>
+          <li><a href="?date=1101">2022-11-01</a></li>
+          <li><a href="?date=1103">2022-11-03</a></li>
+        </ul>
+        <div id="content" style="margin-top:20px; padding:20px; background:#f9f9f9; border:1px solid #ddd; line-height:1.8;">
+          请选择左侧日期查看。
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 <script>
-const p=new URLSearchParams(location.search).get('date');const c=document.getElementById('content');
-const d={"1005":"12号进去了。仪器疯狂闪烁。他盯着单面镜说：林晚，你也在里面。","1012":"陈平说12号数据不稳。录音里有个声音。","1018":"李力被开除了。他说在backup里看到了上一批的日记。我们只是第12批实验体。","1028":"回收率太低。墙太白了，呆久了眼睛疼。","1030":"管理员警告我别查13号。但录音里明明在喊我的名字。我把自己写进名单了。","1103":"如果我明天没更新，说明我进去了。别找我。"};
-c.innerHTML=p?`<p>${d[p]||'404 未找到'}</p>`:'<p>请选择日期</p>';
-</script></body></html>
+  const p = new URLSearchParams(location.search).get('date');
+  const c = document.getElementById('content');
+  const d = {
+    "1005": "12号进去了。仪器疯狂闪烁。他盯着单面镜说：林晚，你也在里面。",
+    "1012": "陈平说12号数据不稳。录音里明明有个声音在喊我的名字。",
+    "1018": "李力被开除了。他说在backup里看到了上一批的日记。我们只是第12批实验体。",
+    "1025": "今天看了一眼白墙，感觉那些墙皮在动。",
+    "1028": "回收率太低。墙太白了，呆久了眼睛疼。有些记忆就像这面墙一样，根本看不见。",
+    "1030": "管理员警告我别查13号。但录音里明明在喊我的名字。我把自己写进名单了。",
+    "1101": "密码我已经改成了我潜意识里最深的记忆。也许只有懂的人才能看懂。",
+    "1103": "如果我明天没更新，说明我进去了。别找我。"
+  };
+  if (p && d[p]) {
+    c.innerHTML = `<p>${d[p]}</p>`;
+  }
+</script>
+</body>
+</html>
