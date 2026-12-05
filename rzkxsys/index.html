@@ -6,71 +6,32 @@
 <link rel="stylesheet" href="assets/base.css">
 </head>
 <body>
-<div class="topbar">
-  <span>RZKX SYS v2.1 · 内网</span>
-  <span>当前登录：Guest</span>
-</div>
-<div class="wrap">
-  <h1>实验室系统导航</h1>
-  
-  <div class="search-box">
-    <input type="text" id="searchInput" placeholder="输入部门ID进行检索...">
-    <button onclick="doSearch()">检索</button>
+<div class="layout">
+  <div class="sidebar">
+    <h2>认知科学实验室</h2>
+    <a href="index.html" class="active">系统首页</a>
+    <a href="mcgroup/index.html">记忆编码组</a>
+    <a href="#" style="color:#555; cursor:not-allowed;">视觉感知组 (禁用)</a>
+    <a href="#" style="color:#555; cursor:not-allowed;">运动神经组 (禁用)</a>
   </div>
-  <p id="searchMsg" style="color:var(--alert); font-size:12px;"></p>
-
-  <table>
-    <tr>
-      <th>部门 ID</th>
-      <th>部门名称</th>
-      <th>状态</th>
-    </tr>
-    <tr>
-      <td>mcgroup</td>
-      <td><a href="?g=mcgroup">记忆编码组</a></td>
-      <td class="status-ok">正常访问</td>
-    </tr>
-    <tr>
-      <td>vision</td>
-      <td><a href="403.html">视觉感知组</a></td>
-      <td class="status-forbidden">403 Forbidden</td>
-    </tr>
-    <tr>
-      <td>motor</td>
-      <td><a href="403.html">运动神经组</a></td>
-      <td class="status-forbidden">403 Forbidden</td>
-    </tr>
-    <tr>
-      <td>admin</td>
-      <td><a href="403.html">系统管理组</a></td>
-      <td class="status-forbidden">403 Forbidden</td>
-    </tr>
-  </table>
-
-  <p style="margin-top:40px; font-size:12px; color:var(--muted);">
-    * 只有授权人员可以访问对应模块。记忆编码组目前处于独立运作状态。
-  </p>
+  <div class="main">
+    <div class="topbar">
+      <span>内网系统 v2.1</span>
+      <span>当前身份：访客</span>
+    </div>
+    <div class="content">
+      <div class="card">
+        <h1>实验室系统导航</h1>
+        <p>请选择左侧部门进入。系统当前处于维护状态，非授权部门已封锁。</p>
+        <table>
+          <tr><th>部门代码</th><th>部门名称</th><th>服务器节点</th><th>状态</th></tr>
+          <tr><td>MC01</td><td><a href="mcgroup/index.html">记忆编码组</a></td><td>Node-04</td><td class="status-ok">运行中</td></tr>
+          <tr><td>VS02</td><td>视觉感知组</td><td>Node-05</td><td class="status-forbidden">403 封锁</td></tr>
+          <tr><td>MT03</td><td>运动神经组</td><td>Node-06</td><td class="status-forbidden">403 封锁</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
 </div>
-
-<script>
-  const params = new URLSearchParams(location.search);
-  const group = params.get('g');
-  
-  if (group === 'mcgroup') {
-    location.replace('mcgroup/index.html');
-  } else if (group) {
-    location.href = '403.html';
-  }
-
-  function doSearch() {
-    const val = document.getElementById('searchInput').value.toLowerCase();
-    const msg = document.getElementById('searchMsg');
-    if (val === 'mcgroup') {
-      location.href = 'mcgroup/index.html';
-    } else if (val !== '') {
-      msg.textContent = '检索失败：权限不足或部门不存在。';
-    }
-  }
-</script>
 </body>
 </html>
