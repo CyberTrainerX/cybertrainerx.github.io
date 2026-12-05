@@ -6,49 +6,32 @@
 <link rel="stylesheet" href="../assets/base.css">
 </head>
 <body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组</span>
-  <span><a href="../index.html">返回主站</a></span>
-</div>
-<div class="wrap">
-  <h1>记忆编码组</h1>
-  <p>研究人类记忆的写入与检索机制。</p>
-  
-  <div class="search-box">
-    <input type="text" id="memberSearch" placeholder="检索组内成员姓名...">
-    <button onclick="searchMember()">搜索</button>
+<div class="layout">
+  <div class="sidebar">
+    <h2>记忆编码组</h2>
+    <a href="index.html" class="active">组内首页</a>
+    <a href="announcement.html">内部通告</a>
+    <a href="project.html">研究计划</a>
+    <a href="about.html">成员列表</a>
+    <a href="guestbook.html">留言板</a>
+    <a href="email.html">内部邮箱</a>
+    <a href="livetalk.html">在线交流</a>
+    <a href="files.html">研究资料</a>
+    <hr style="border-color:#34495e;">
+    <a href="../develop.html">开发人员页面</a>
   </div>
-  <p id="searchMsg" style="color:var(--alert);"></p>
-
-    <h2>系统导航</h2>
-  <ul>
-    <li><a href="announcement.html">内部通告</a></li>
-    <li><a href="project.html">研究计划（白色记忆重构）</a></li>
-    <li><a href="about.html">组内介绍与成员</a></li>
-    <li><a href="guestbook.html">内部留言板</a></li>
-    <li><a href="email.html">内部邮箱</a></li>
-    <li><a href="livetalk.html">在线交流</a></li>
-    <li><a href="files.html">研究资料</a></li>
-  </ul>
-
-  <p style="margin-top:40px; font-size:12px; color:var(--muted);">
-    本站点已停止更新。
-  </p>
+  <div class="main">
+    <div class="topbar">
+      <span>记忆编码组 · 内部系统</span>
+      <span><a href="../index.html">退出系统</a></span>
+    </div>
+    <div class="content">
+      <div class="card">
+        <h1>欢迎回来</h1>
+        <p>请通过左侧导航查阅组内资料。注意：近期服务器遭遇异常数据读写，请勿访问未授权目录。</p>
+      </div>
+    </div>
+  </div>
 </div>
-
-<script>
-  function searchMember() {
-    const val = document.getElementById('memberSearch').value.trim();
-    const msg = document.getElementById('searchMsg');
-    
-    if (val === '林晚') {
-      location.href = 'linwan/index.html';
-    } else if (val === '陈平' || val === '李力' || val === '张敏') {
-      msg.innerHTML = '找到成员档案，但访问被拒绝。 <a href="../403.html">点击查看</a>';
-    } else if (val !== '') {
-      msg.textContent = '未找到该成员。';
-    }
-  }
-</script>
 </body>
 </html>
