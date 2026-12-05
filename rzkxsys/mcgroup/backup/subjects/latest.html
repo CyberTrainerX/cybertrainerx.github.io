@@ -1,102 +1,27 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>解密终端 · 13号档案</title>
-<link rel="stylesheet" href="../../../assets/base.css">
-<style>
-  body { background: #111; color: #0f0; font-family: monospace; padding: 20px; }
-  .terminal { background: #000; border: 1px solid #333; padding: 20px; min-height: 200px; margin-bottom: 20px; }
-  .danger-text { color: #f00; animation: blink 0.8s infinite; }
-  .trigger-btn { display: block; width: 100%; padding: 15px; background: #f00; color: #fff; text-align: center; text-decoration: none; font-weight: bold; margin-top: 15px; border: 2px solid #fff; }
-  .trigger-btn:hover { background: #fff; color: #f00; text-decoration: none; }
-  input { background: #222; color: #0f0; border: 1px solid #555; padding: 10px; font-family: monospace; width: 200px; }
-  button { background: #333; color: #0f0; border: 1px solid #555; padding: 10px 20px; cursor: pointer; font-family: monospace; }
-</style>
-</head>
-<body>
-  <h2>root@rzkx-sys:~# ./decrypt_archive</h2>
-  
-  <div class="terminal">
-    <p id="log1">> 正在读取加密文件 /mcgroup/backup/subjects/13 ...</p>
-    <p id="log2" style="display:none;">> 文件读取成功。类型：XOR_CIPHER。</p>
-    <p id="log3" style="display:none;">> 请输入密钥（受试者工号）进行解密：</p>
-    
-    <div id="inputArea" style="display:none; margin-top: 15px;">
-      <input type="text" id="keyInput" placeholder="输入纯数字密钥">
-      <button onclick="doDecrypt()">执行</button>
-      <p id="errMsg" style="color:red; margin-top:10px;"></p>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>档案解密</title><link rel="stylesheet" href="../../../assets/base.css">
+<style>.status-text{font-size:14px;color:var(--muted);margin-bottom:15px}.form-group{margin-bottom:20px}.form-group label{display:block;margin-bottom:8px;font-weight:bold}.form-group input{width:100%;max-width:300px;padding:10px;border:1px solid var(--line);border-radius:4px}.form-group button{padding:10px 24px;background:var(--accent);color:#fff;border:none;border-radius:4px;cursor:pointer;margin-left:10px}.error-msg{color:var(--alert);font-weight:bold;margin-top:10px;display:none}.result-box{display:none;margin-top:30px;border-top:1px solid var(--line);padding-top:20px}.file-content{background:#f9f9f9;border-left:4px solid var(--accent);padding:20px;line-height:1.8;margin-bottom:20px}.danger-alert{background:#fff0f0;border:1px solid #ffcccc;border-left:4px solid var(--alert);padding:20px;color:var(--alert);margin-bottom:20px}</style></head><body>
+<div class="layout">
+  <div class="sidebar"><h2>档案库</h2><a href="../../index.html">返回首页</a></div>
+  <div class="main"><div class="topbar"><span>机密档案读取终端</span></div>
+    <div class="content">
+      <div class="card">
+        <h2>绝密档案解密</h2><p class="status-text" id="statusText">正在读取加密文件...</p>
+        <div id="decryptCard" style="display:none;">
+          <div class="form-group"><label>请输入解密密钥</label><div style="display:flex;"><input type="password" id="keyInput" placeholder="输入纯数字工号"><button onclick="doDecrypt()">解密文件</button></div><p class="error-msg" id="errMsg">密钥错误。</p></div>
+        </div>
+        <div class="result-box" id="resultBox">
+          <h2>解密结果</h2><div class="file-content" id="fileContent"></div>
+          <div class="danger-alert"><h3>系统安全警告</h3><p>检测到未授权的越权访问。管理员已锁定您的终端 IP。请立即查阅内部通讯，接收最终处理指令。</p></div>
+          <button onclick="openAdmin('email')" style="padding:10px;background:var(--alert);color:#fff;border:none;border-radius:4px;margin-right:10px;">查阅警告邮件</button>
+          <button onclick="openAdmin('live')" style="padding:10px;background:transparent;color:var(--alert);border:1px solid var(--alert);border-radius:4px;">接入实时通讯</button>
+        </div>
+      </div>
     </div>
   </div>
-
-  <div class="terminal" id="resultArea" style="display:none;">
-    <h3 style="color:#fff;">[ 解密结果 ]</h3>
-    <p id="plaintext" style="color:#fff; font-size: 1.1em; line-height: 1.6; padding: 10px; background: #222;"></p>
-    
-    <div class="danger-text" style="margin-top: 20px; border-top: 1px dashed #f00; padding-top: 20px;">
-      <p><strong>警告：系统检测到越权访问。</strong></p>
-      <p>管理员已锁定你的 IP。请立即查阅内部通讯，接收最终指令。</p>
-    </div>
-
-    <!-- 超链接双开，避免 JS 拦截 -->
-    <a href="../../email.html?mode=admin" target="_blank" class="trigger-btn">[ 打开：系统警告邮件 ]</a>
-    <a href="../../livetalk.html?mode=admin" target="_blank" class="trigger-btn">[ 打开：管理员实时通讯 ]</a>
-  </div>
-
+</div>
 <script>
-  let ciphertext = "";
-  // 确保 13 文件里是 Base64 密文
-  fetch('13')
-    .then(res => { if(!res.ok) throw new Error(); return res.text(); })
-    .then(data => {
-      ciphertext = data.trim();
-      document.getElementById('statusText').textContent = '文件读取成功。';
-      document.getElementById('decryptCard').style.display = 'block';
-    })
-    .catch(() => {
-      document.getElementById('statusText').innerHTML = '<span style="color:red;">错误：无法读取加密文件。</span>';
-    });
-
-  function doDecrypt() {
-    const input = document.getElementById('keyInput').value.trim();
-    const err = document.getElementById('errMsg');
-    if (input !== "082") { err.style.display = 'block'; return; }
-    
-    err.style.display = 'none';
-    document.getElementById('decryptCard').style.display = 'none';
-    
-    try {
-      // 最稳的中文解码
-      const plain = decodeURIComponent(escape(atob(ciphertext)));
-      document.getElementById('fileContent').textContent = plain;
-      document.getElementById('resultBox').style.display = 'block';
-      
-      // 写入管理员权限标记
-      localStorage.setItem('admin_mode', 'true');
-      
-      // 延时 1 秒后自动双开（利用不可见 a 标签绕过部分拦截）
-      setTimeout(() => {
-        const urls = ['../../email.html', '../../livetalk.html'];
-        urls.forEach(url => {
-          const a = document.createElement('a');
-          a.href = url; a.target = '_blank'; a.style.display = 'none';
-          document.body.appendChild(a); a.click(); document.body.removeChild(a);
-        });
-        // 如果没弹出来，提示用户点按钮
-        setTimeout(() => { document.getElementById('autoTip').style.display = 'block'; }, 500);
-      }, 1000);
-      
-    } catch (e) {
-      document.getElementById('fileContent').textContent = "数据解析失败：密文损坏。";
-      document.getElementById('resultBox').style.display = 'block';
-    }
-  }
-
-  function forceOpen(type) {
-    localStorage.setItem('admin_mode', 'true');
-    if(type === 'email') window.open('../../email.html', '_blank');
-    if(type === 'livetalk') window.open('../../livetalk.html', '_blank');
-  }
-</script>
-</body>
-</html>
+let cipher="";
+fetch('13').then(r=>{if(!r.ok)throw new Error();return r.text()}).then(d=>{cipher=d.trim();document.getElementById('statusText').textContent='文件读取成功。';document.getElementById('decryptCard').style.display='block';}).catch(()=>{document.getElementById('statusText').innerHTML='<span style="color:red;">错误：无法读取文件。</span>';});
+function doDecrypt(){const val=document.getElementById('keyInput').value.trim();if(val!=="082"){document.getElementById('errMsg').style.display='block';return;}document.getElementById('decryptCard').style.display='none';try{const p=decodeURIComponent(escape(atob(cipher)));document.getElementById('fileContent').textContent=p;document.getElementById('resultBox').style.display='block';localStorage.setItem('admin_mode','true');setTimeout(()=>{['../../../mcgroup/email.html','../../../mcgroup/livetalk.html'].forEach(u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.style.display='none';document.body.appendChild(a);a.click();document.body.removeChild(a);});},1000);}catch(e){document.getElementById('fileContent').textContent="密文损坏";document.getElementById('resultBox').style.display='block';}}
+function openAdmin(t){localStorage.setItem('admin_mode','true');window.open(t==='email'?'../../../mcgroup/email.html':'../../../mcgroup/livetalk.html','_blank');}
+</script></body></html>
