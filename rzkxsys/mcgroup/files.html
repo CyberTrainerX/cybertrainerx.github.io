@@ -1,39 +1,10 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<title>研究资料 · 记忆编码组</title>
-<link rel="stylesheet" href="../assets/base.css">
-</head>
-<body>
-<div class="topbar">
-  <span>认知科学实验室 · 记忆编码组</span>
-  <span><a href="index.html">返回组首页</a></span>
-</div>
-<div class="wrap">
-  <h1>研究资料列表</h1>
-  <table>
-    <tr><th>文件名</th><th>更新时间</th><th>状态</th></tr>
-    <tr><td>MC-12_项目计划书.txt</td><td>2022-09-15</td><td>正常</td></tr>
-    <tr><td>受试者_12号_脑波异常报告.txt</td><td>2022-10-12</td><td>正常</td></tr>
-    <tr><td><a href="#audio-player">环境音_12号.mp3</a></td><td>2022-10-12</td><td>正常</td></tr>
-    <tr><td>记忆锚定协议_v3.pdf</td><td>2022-10-25</td><td>加密/损坏</td></tr>
-  </table>
-
-  <hr style="margin: 40px 0; border-color: var(--line);">
-
-  <div id="audio-player" style="background: #fff; padding: 20px; border: 1px solid var(--line);">
-    <h3>环境音_12号.mp3</h3>
-    <p style="font-size:12px; color:var(--muted);">注：由于音频损坏，以下为系统自动转录的文本。</p>
-    
-    <div style="background: #f4f4f4; padding: 15px; font-family: monospace; font-size: 13px; color: #555;">
-      [00:00] (白噪音...滋滋声...)<br>
-      [00:30] (微弱的呼吸声)<br>
-      [01:00] (白噪音频率变高)<br>
-      [01:15] <span style="color: red; font-weight: bold;">林晚，你也在里面。</span><br>
-      [01:20] (录音中断)
-    </div>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>研究资料</title><link rel="stylesheet" href="../assets/base.css"></head><body>
+<div class="layout">
+  <div class="sidebar"><h2>记忆编码组</h2><a href="index.html">组内首页</a><a href="announcement.html">内部通告</a><a href="project.html">研究计划</a><a href="about.html">成员列表</a><a href="guestbook.html">留言板</a><a href="email.html">内部邮箱</a><a href="livetalk.html">在线交流</a><a href="files.html" class="active">研究资料</a></div>
+  <div class="main"><div class="topbar"><span>研究资料库</span></div>
+    <div class="content"><div class="card"><h2>资料列表</h2><table><tr><th>文件名</th><th>更新时间</th><th>操作</th></tr><tbody id="fileList"></tbody></table></div></div>
   </div>
 </div>
-</body>
-</html>
+<script>
+let html='';for(let i=1;i<=50;i++){const name=`受试者数据_${i.toString().padStart(2,'0')}.txt`;const is404=i%5===0;const action=is404?`<span style="color:var(--alert);">404 丢失</span>`:`<a href="#" onclick="alert('文件下载已损坏')">下载</a>`;html+=`<tr><td>${name}</td><td>2022-10-${(i%30+1).toString().padStart(2,'0')}</td><td>${action}</td></tr>`;}document.getElementById('fileList').innerHTML=html;
+</script></body></html>
