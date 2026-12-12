@@ -35,17 +35,14 @@
         <li><a href="./board.html">留言板</a></li>
         <li><a href="./suggest.html">意见箱</a></li>
         <li><a href="./explorer.html">文件资源站</a></li>
-        <li><a href="./rzkxsys/index.html">解谜系统 (ARG)</a></li>
         
-        <!-- 笔记要求：未做功能用 Alert -->
-        <li><a href="javascript:void(0)" onclick="alert('聊天室正在建设中，敬请期待！')">聊天室 (未做)</a></li>
-        <li><a href="javascript:void(0)" onclick="alert('汉字大战正在开发中！')">汉字大战 (未做)</a></li>
+        <li><a href="javascript:void(0)" onclick="alert('聊天室正在建设中，敬请期待！')">聊天室</a></li>
+        <li><a href="javascript:void(0)" onclick="alert('汉字大战正在开发中！')">汉字大战</a></li>
     </ul>
 
     <footer style="text-align: center; margin-top: 50px; color: #666; font-size: 0.9em;">作者：CyberTrainerX &copy; 2024</footer>
 
     <script>
-        // 页面加载时，检查 URL 中是否带有参数（例如：index.html?q=测试）
         window.onload = function() {
             const urlParams = new URLSearchParams(window.location.search);
             const query = urlParams.get('q'); // 获取参数 q 的值
