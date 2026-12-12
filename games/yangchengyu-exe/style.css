@@ -1,0 +1,21 @@
+* { margin: 0; padding: 0; box-sizing: border-box; user-select: none; font-family: sans-serif; }
+body { overflow: hidden; background: #000; touch-action: none; color: #fff; }
+canvas { display: block; }
+
+.hidden { display: none !important; }
+#hud { position: absolute; top: 15px; left: 0; right: 0; display: flex; justify-content: center; gap: 15px; pointer-events: none; }
+.box { background: rgba(0,0,0,0.6); border: 1px solid #555; padding: 5px 15px; border-radius: 8px; font-weight: bold; }
+#timer { color: #ff4757; font-size: 20px; }
+
+.overlay { position: absolute; inset: 0; background: rgba(10,10,15,0.9); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10; }
+.overlay h1 { color: #ff4757; font-size: 40px; margin-bottom: 10px; }
+.overlay p { color: #aaa; margin-bottom: 20px; }
+.overlay input { padding: 10px; border-radius: 8px; border: none; margin-bottom: 15px; font-size: 16px; text-align: center; }
+.overlay button { padding: 10px 30px; border-radius: 20px; border: none; background: #ff4757; color: #fff; font-size: 16px; font-weight: bold; cursor: pointer; }
+
+#toast { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); background: rgba(255,71,87,0.8); padding: 10px 20px; border-radius: 20px; opacity: 0; transition: 0.3s; pointer-events: none; }
+#toast.show { opacity: 1; }
+
+#mobile-ui { position: absolute; inset: 0; pointer-events: none; }
+#joystick { position: absolute; left: 30px; bottom: 30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.3); pointer-events: auto; }
+#knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(255,255,255,0.5); }
