@@ -4,7 +4,6 @@ import { NetworkManager } from './network.js';
 import { Pathfinder } from './pathfinding.js';
 import { Entity } from './entity.js';
 
-// 全局错误捕获，直接在屏幕上显示，不用担心没反应
 window.addEventListener('error', function(e) {
     const errDiv = document.getElementById('error-log');
     if(errDiv) {
@@ -35,6 +34,7 @@ class Game {
         this.mapSize = 40; this.cellSize = 2; 
         this.grid = []; this.walls = [];
         
+        this.isPlaying = false; // ★ 修复：增加游戏是否开始的标志
         this.gameState = 'WAITING'; 
         this.timeLeft = 50;
         
@@ -184,6 +184,7 @@ class Game {
     }
 
     tryPickup() {
+        if (!this.isPlaying) return;
         if (this.inventory.length >= 3) return this.showToast("背包满了");
         for (let i = 0; i < this.worldItems.length; i++) {
             const item = this.worldItems[i];
@@ -197,6 +198,7 @@ class Game {
     }
 
     useItem() {
+        if (!this.isPlaying) return;
         if (this.inventory.length === 0) return this.showToast("背包为空");
         const type = this.inventory.shift(); this.updateInventoryUI();
         if (type === 'shoes') { this.buffSpeed = 5.0; this.showToast("⚡ 加速 5 秒！"); }
@@ -311,6 +313,8 @@ class Game {
     }
 
     update(dt) {
+        // ★ 最核心修复：如果玩家对象还没创建（游戏未开始），直接跳过所有逻辑
+        if (!this.player || !this.aiChaser) return; 
         if (this.gameState === 'DEAD') return;
 
         if (this.gameState === 'PLAYING') {
@@ -407,13 +411,17 @@ class Game {
     }
 }
 
-// 确保 DOM 加载完毕后绑定按钮事件
 window.addEventListener('DOMContentLoaded', () => {
     try {
         const game = new Game();
         document.getElementById('btn-start').onclick = () => {
-            const name = document.getElementById('username').value || "路人";
-            game.start(name, false);
+            try {
+                const name = document.getElementById('username').value.trim() || "路人";
+                game.start(name, false);
+            } catch (e) {
+                alert("启动失败！报错信息：" + e.message);
+                console.error(e);
+            }
         };
         document.getElementById('btn-ycy').onclick = () => {
             if (new URLSearchParams(location.search).get('ycymode') === '1') {
