@@ -26,6 +26,7 @@
         <form action="./index.html" method="GET" onsubmit="return checkSearch()">
             <input type="text" id="search-input" name="q" placeholder="搜索站点内容..." required>
             <button type="submit" id="search-btn">搜索</button>
+            <p id="pro"></p>
         </form>
     </div>
 
@@ -48,8 +49,7 @@
             const query = urlParams.get('q'); // 获取参数 q 的值
             
             if (query) {
-                // 如果参数存在，弹窗提示搜索未完成
-                alert(`搜索还未完成！\n您搜索的关键词是：${query}`);
+                document.getElementById('pro').innerHTML=`搜索还未完成！\n您搜索的关键词是：${query}`;
             }
         }
 
