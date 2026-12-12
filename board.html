@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>留言板</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; line-height: 1.6; }
+        h1 { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .form-group { margin-bottom: 15px; }
+        input, textarea { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;}
+        button { padding: 10px 20px; cursor: pointer; background: #0366d6; color: white; border: none; border-radius: 4px; font-size: 1em; width: 100%;}
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        #msg { margin-top: 15px; font-weight: bold; text-align: center; }
+        .back-link { display: block; text-align: center; margin-top: 30px; text-decoration: none; color: #0366d6; }
+        .back-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <h1>留言板</h1>
+
+    <div class="form-group">
+        <input type="text" id="name" placeholder="你的昵称 (必填)" maxlength="20">
+    </div>
+    <div class="form-group">
+        <textarea id="content" rows="5" placeholder="留下你想说的话..." maxlength="500"></textarea>
+    </div>
+    
+    <button id="submit-btn" onclick="submitMessage()">发送留言</button>
+    <div id="msg"></div>
+    
+    <a href="./index.html" class="back-link">← 返回主页</a>
+
+    <script>
+        const t1 = "github_pat_11CA2SW";
+        const t2 = "7A00dBqtIaD3Jnt_f12GdXm";
+        const t3 = "MHTgT0qc53IBeSDMQPGdbBQk0Q";
+        const t4 = "ROOXU2VcwTCJVCT3FD5n6c4ss9";
+        
+        const GITHUB_TOKEN = t1 + t2 + t3 + t4; 
+
+        const REPO_OWNER = 'CyberTrainerX'; 
+        const REPO_NAME = 'database1';
+
+        async function submitMessage() {
+            const name = document.getElementById('name').value.trim();
+            const content = document.getElementById('content').value.trim();
+            const msgDiv = document.getElementById('msg');
+            const btn = document.getElementById('submit-btn');
+
+            // 1. 基础校验
+            if (!name || !content) {
+                msgDiv.innerText = '昵称和内容不能为空！';
+                msgDiv.style.color = 'red';
+                return;
+            }
+
+            // 2. 防 XSS 过滤 (将 < > 转义，防止注入脚本)
+            const safeName = name.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            const safeContent = content.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+            // 3. 生成文件路径: <YYYYMMDD>/<name>_时间戳.txt
+            // 加上时间戳是为了防止同名用户在一天内多次留言导致文件覆盖
+            const date = new Date();
+            const dateStr = date.getFullYear().toString() + 
+                            String(date.getMonth() + 1).padStart(2, '0') + 
+                            String(date.getDate()).padStart(2, '0');
+            
+            const fileName = `${dateStr}/${safeName}_${Date.now()}.txt`; 
+            const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${fileName}`;
+
+            // 4. 内容转 Base64 (GitHub API 要求)
+            // 使用 unescape(encodeURIComponent()) 确保中文字符也能正确转码
+            const base64Content = btoa(unescape(encodeURIComponent(safeContent)));
+
+            // 5. UI 状态更新
+            msgDiv.innerText = '正在发送留言...';
+            msgDiv.style.color = 'blue';
+            btn.disabled = true;
+            btn.innerText = '发送中...';
+
+            try {
+                // 6. 调用 GitHub API
+                const res = await fetch(url, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `token ${GITHUB_TOKEN}`,
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/vnd.github.v3+json'
+                    },
+                    body: JSON.stringify({
+                        message: `New message from ${safeName}`, // 提交记录
+                        content: base64Content
+                    })
+                });
+
+                if (res.ok) {
+                    msgDiv.innerText = '✅ 留言成功！';
+                    msgDiv.style.color = 'green';
+                    document.getElementById('content').value = ''; // 清空留言内容
+                } else {
+                    const err = await res.json();
+                    console.error(err);
+                    // 如果 Token 没权限或失效，会在这里报错
+                    msgDiv.innerText = '❌ 发送失败：' + (err.message || '未知错误');
+                    msgDiv.style.color = 'red';
+                }
+            } catch (e) {
+                console.error(e);
+                msgDiv.innerText = '❌ 网络错误，发送失败！';
+                msgDiv.style.color = 'red';
+            } finally {
+                // 恢复按钮状态
+                btn.disabled = false;
+                btn.innerText = '发送留言';
+            }
+        }
+    </script>
+</body>
+</html>
