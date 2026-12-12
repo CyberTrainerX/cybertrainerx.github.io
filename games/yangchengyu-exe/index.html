@@ -3,9 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>杨承谕.exe</title>
+    <title>杨承谕.exe - 3D联机版</title>
     <link rel="stylesheet" href="style.css">
-    <!-- 使用 Import Map 引入 Three.js -->
+    <!-- 引入 MQTT 用于真正的跨网联机 -->
+    <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+    <!-- 引入 Three.js -->
     <script type="importmap">
         { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
     </script>
@@ -13,30 +15,30 @@
 <body>
     <!-- UI 层 -->
     <div id="hud" class="hidden">
-        <div class="box">身份: <span id="role">学生</span></div>
+        <div class="box">身份: <span id="role">逃生者</span></div>
         <div class="box" id="timer">50.0</div>
     </div>
-    <div id="toast"></div>
+    <div id="toast" class="hidden">提示信息</div>
     
-    <!-- 移动端 -->
+    <!-- 移动端虚拟摇杆 -->
     <div id="mobile-ui" class="hidden">
         <div id="joystick"><div id="knob"></div></div>
     </div>
 
-    <!-- 菜单 -->
+    <!-- 主菜单 -->
     <div id="menu" class="overlay">
         <h1>杨承谕.exe</h1>
-        <p>3D 随机地图 · 联机版本</p>
-        <input type="text" id="username" placeholder="输入昵称" maxlength="10">
-        <button id="btn-start">匹配房间</button>
-        <button id="btn-ycy" style="background:#333; margin-top:10px;">本人模式(ycy)</button>
+        <p>3D 随机地图 · 跨网联机版</p>
+        <input type="text" id="username" placeholder="输入昵称（回车确认）" maxlength="10">
+        <button id="btn-start">加入唯一房间</button>
+        <button id="btn-ycy" style="background:#333; margin-top:10px;">本人模式(需密码)</button>
     </div>
 
-    <!-- 死亡 -->
+    <!-- 死亡/退连界面 -->
     <div id="death" class="overlay hidden" style="background:rgba(50,0,0,0.95)">
         <h1 style="color:#ff4757; font-size:80px; margin:0;">大亖</h1>
         <p id="death-msg">连接已断开</p>
-        <button onclick="location.reload()">重新连接</button>
+        <button onclick="location.reload()">重新连接服务器</button>
     </div>
 
     <script type="module" src="js/main.js"></script>
