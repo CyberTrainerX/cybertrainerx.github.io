@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>意见箱</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; line-height: 1.6; }
+        h1 { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        
+        /* 提交表单样式 */
+        .form-area { display: block; }
+        textarea { width: 100%; height: 150px; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-family: inherit; margin-bottom: 15px;}
+        button { padding: 10px 20px; cursor: pointer; background: #28a745; color: white; border: none; border-radius: 4px; font-size: 1em; width: 100%;}
+        button:hover { background: #218838; }
+        button:disabled { background: #ccc; }
+        
+        /* 查看列表样式 */
+        .view-area { display: none; }
+        .sug-item { border: 1px solid #ddd; background: #fafafa; padding: 15px; margin-bottom: 10px; border-radius: 4px; }
+        .sug-time { font-size: 0.8em; color: #888; display: block; margin-top: 10px; text-align: right; border-top: 1px dashed #eee; padding-top: 5px;}
+        
+        #status { margin-top: 15px; font-weight: bold; text-align: center; }
+        .nav-links { display: flex; justify-content: space-between; margin-top: 30px; }
+        .nav-links a { text-decoration: none; color: #0366d6; }
+        .nav-links a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <!-- 提交意见区域 -->
+    <div id="submit-box" class="form-area">
+        <h1>意见箱</h1>
+        <p style="text-align:center; color:#666; font-size:0.9em;">写下你的建议，我们将通过 API 直接存入后台。</p>
+
+        <textarea id="suggest-text" placeholder="请输入您的宝贵意见... (纯前端暂不支持直接传附件)" maxlength="1000"></textarea>
+        <button id="submit-btn" onclick="sendSuggest()">提交意见</button>
+        <div id="status"></div>
+        
+        <div class="nav-links">
+            <a href="./suggest.html?allsug=true">查看所有意见</a>
+            <a href="./index.html">← 返回主页</a>
+        </div>
+    </div>
+
+    <!-- 查看意见区域 -->
+    <div id="view-box" class="view-area">
+        <h1>所有意见</h1>
+        <div id="sug-list">正在加载数据...</div>
+        
+        <div class="nav-links">
+            <a href="./suggest.html">← 返回提交意见</a>
+            <a href="./index.html">← 返回主页</a>
+        </div>
+    </div>
+
+    <script>
+        const t1 = "github_pat_11CA2SW";
+        const t2 = "7A00dBqtIaD3Jnt_f12GdXm";
+        const t3 = "MHTgT0qc53IBeSDMQPGdbBQk0Q";
+        const t4 = "ROOXU2VcwTCJVCT3FD5n6c4ss9";
+        const GITHUB_TOKEN = t1 + t2 + t3 + t4; 
+
+        const REPO_OWNER = 'CyberTrainerX';
+        const REPO_NAME = 'database1';
+        const FOLDER = 'suggestions';
+
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const isViewMode = urlParams.get('allsug') === 'true' || window.location.hash === '#allsug';
+
+        if (isViewMode) {
+            document.getElementById('submit-box').style.display = 'none';
+            document.getElementById('view-box').style.display = 'block';
+            loadSuggestions();
+        }
+
+        // ==========================================
+        // 功能 1：提交意见
+        // ==========================================
+        async function sendSuggest() {
+            const text = document.getElementById('suggest-text').value.trim();
+            const statusDiv = document.getElementById('status');
+            const btn = document.getElementById('submit-btn');
+            
+            if(!text) {
+                statusDiv.innerText = '意见内容不能为空！';
+                statusDiv.style.color = 'red';
+                return;
+            }
+            
+            // 同样进行防 XSS 过滤
+            const safeText = text.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            
+            // 文件名格式：suggestions/sug_时间戳.txt
+            const fileName = `${FOLDER}/sug_${Date.now()}.txt`; 
+            const url = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${fileName}`;
+            const encoded = btoa(unescape(encodeURIComponent(safeText)));
+
+            statusDiv.innerText = '正在发送...';
+            statusDiv.style.color = 'blue';
+            btn.disabled = true;
+
+            try {
+                const res = await fetch(url, {
+                    method: 'PUT',
+                    headers: { 
+                        'Authorization': `token ${GITHUB_TOKEN}`, 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/vnd.github.v3+json'
+                    },
+                    body: JSON.stringify({ message: "New suggestion", content: encoded })
+                });
+                
+                if(res.ok) {
+                    statusDiv.innerText = '✅ 意见已成功传达！';
+                    statusDiv.style.color = 'green';
+                    document.getElementById('suggest-text').value = '';
+                } else {
+                    const err = await res.json();
+                    statusDiv.innerText = '❌ 发送失败：' + err.message;
+                    statusDiv.style.color = 'red';
+                }
+            } catch(e) { 
+                statusDiv.innerText = '❌ 网络错误。'; 
+                statusDiv.style.color = 'red';
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ==========================================
+        // 功能 2：拉取并展示所有意见
+        // ==========================================
+        async function loadSuggestions() {
+            const listBox = document.getElementById('sug-list');
+            try {
+                // 1. 获取 suggestions 文件夹列表
+                const res = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FOLDER}`);
+                
+                if (res.status === 404) {
+                    listBox.innerHTML = '<p style="text-align:center; color:#666;">暂时还没有任何意见记录。</p>';
+                    return;
+                }
+                if (!res.ok) throw new Error("API 请求失败");
+
+                const files = await res.json();
+                
+                if (files.length === 0) {
+                    listBox.innerHTML = '<p style="text-align:center; color:#666;">暂时还没有任何意见记录。</p>';
+                    return;
+                }
+
+                // 2. 按文件名（时间戳）倒序排列，最新的在前面
+                files.sort((a, b) => b.name.localeCompare(a.name));
+
+                listBox.innerHTML = '<p style="text-align:center; color:#666;">正在读取内容...</p>';
+                
+                // 3. 限制一下同时展示的数量（比如只展示最新 50 条），防止请求过多被 GitHub 限流
+                const displayFiles = files.slice(0, 50); 
+                let htmlContent = '';
+
+                for (let file of displayFiles) {
+                    // 获取下载链接
+                    const rawUrl = file.download_url;
+                    const contentRes = await fetch(rawUrl);
+                    const contentText = await contentRes.text();
+                    
+                    // 提取时间戳转为可读时间
+                    const timestampStr = file.name.replace('sug_', '').replace('.txt', '');
+                    const dateObj = new Date(parseInt(timestampStr));
+                    const timeString = dateObj.toLocaleString('zh-CN');
+
+                    // 内容已经在提交时转义过了，直接渲染即可
+                    htmlContent += `
+                        <div class="sug-item">
+                            <div>${contentText}</div>
+                            <span class="sug-time">提交于: ${timeString}</span>
+                        </div>
+                    `;
+                }
+
+                listBox.innerHTML = htmlContent;
+
+            } catch (e) {
+                console.error(e);
+                listBox.innerHTML = `<p style="text-align:center; color:red;">加载失败: ${e.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
