@@ -1,3 +1,4 @@
+// js/pathfinding.js
 export class Pathfinder {
     constructor(grid, cellSize) {
         this.grid = grid;
@@ -9,8 +10,9 @@ export class Pathfinder {
         const start = { x: Math.floor(sx / this.cellSize), y: Math.floor(sz / this.cellSize) };
         const end = { x: Math.floor(ex / this.cellSize), y: Math.floor(ez / this.cellSize) };
         
-        // 如果终点是墙，或者无效，尝试找一个附近的点
-        if (!this.valid(end.x, end.y)) return [];
+        // 如果起点或终点在墙里，直接返回空，防死循环
+        if (!this.valid(start.x, start.y) || !this.valid(end.x, end.y)) return [];
+        if (start.x === end.x && start.y === end.y) return [end];
 
         let open = [start];
         let cameFrom = new Map();
@@ -21,7 +23,10 @@ export class Pathfinder {
         gScore.set(key(start), 0);
         fScore.set(key(start), this.heur(start, end));
 
-        while (open.length > 0) {
+        // ★ 强行加入最多遍历 600 个节点的限制，防止全图死循环
+        let iterations = 0; 
+
+        while (open.length > 0 && iterations++ < 600) {
             let cur = open.reduce((a, b) => fScore.get(key(a)) < fScore.get(key(b)) ? a : b);
             if (cur.x === end.x && cur.y === end.y) return this.reconstruct(cameFrom, cur);
 
@@ -42,7 +47,7 @@ export class Pathfinder {
                 }
             }
         }
-        return [];
+        return []; // 超出限制也返回空
     }
     heur(a, b) { return Math.abs(a.x - b.x) + Math.abs(a.y - b.y); }
     valid(x, y) { return x >= 0 && x < this.cols && y >= 0 && y < this.rows && this.grid[y][x] === 0; }
