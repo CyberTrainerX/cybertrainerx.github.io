@@ -3,44 +3,55 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>杨承谕.exe - 3D联机版</title>
-    <link rel="stylesheet" href="style.css">
-    <!-- 引入 MQTT 用于真正的跨网联机 -->
+    <title>杨承谕.exe - 3D校园追逐</title>
+    <link rel="stylesheet" href="./style.css">
     <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
-    <!-- 引入 Three.js -->
     <script type="importmap">
         { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
     </script>
 </head>
 <body>
-    <!-- UI 层 -->
+    <!-- HUD 界面 -->
     <div id="hud" class="hidden">
-        <div class="box">身份: <span id="role">逃生者</span></div>
-        <div class="box" id="timer">50.0</div>
+        <div class="box" id="timer-box">时间: <span id="timer">等待打醒</span></div>
+        <div class="box" id="role-box">身份: <span id="role">逃生者</span></div>
+        <!-- 道具栏 -->
+        <div id="inventory">
+            <div class="slot" id="slot-0"></div>
+            <div class="slot" id="slot-1"></div>
+            <div class="slot" id="slot-2"></div>
+        </div>
+        <!-- Buff 状态 -->
+        <div id="buffs"></div>
     </div>
-    <div id="toast" class="hidden">提示信息</div>
-    
-    <!-- 移动端虚拟摇杆 -->
+    <div id="toast" class="hidden">提示</div>
+    <div id="crosshair" class="hidden">+</div>
+
+    <!-- 移动端触控 UI -->
     <div id="mobile-ui" class="hidden">
         <div id="joystick"><div id="knob"></div></div>
+        <div id="btn-attack" class="m-btn">👊</div>
+        <div id="btn-pick" class="m-btn">🖐</div>
+        <div id="btn-use" class="m-btn">🎒</div>
+        <div id="btn-mirror" class="m-btn">🪞</div>
     </div>
 
     <!-- 主菜单 -->
     <div id="menu" class="overlay">
         <h1>杨承谕.exe</h1>
-        <p>3D 随机地图 · 跨网联机版</p>
-        <input type="text" id="username" placeholder="输入昵称（回车确认）" maxlength="10">
-        <button id="btn-start">加入唯一房间</button>
-        <button id="btn-ycy" style="background:#333; margin-top:10px;">本人模式(需密码)</button>
+        <p>3D 随机校园 · 联机追逐</p>
+        <input type="text" id="username" placeholder="输入昵称" maxlength="10">
+        <button id="btn-start">进入校园</button>
+        <button id="btn-ycy" style="background:#333; margin-top:10px;">本人模式</button>
     </div>
 
     <!-- 死亡/退连界面 -->
     <div id="death" class="overlay hidden" style="background:rgba(50,0,0,0.95)">
         <h1 style="color:#ff4757; font-size:80px; margin:0;">大亖</h1>
         <p id="death-msg">连接已断开</p>
-        <button onclick="location.reload()">重新连接服务器</button>
+        <button onclick="location.reload()">重新连接</button>
     </div>
 
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="./js/main.js"></script>
 </body>
 </html>
