@@ -1,12 +1,42 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
+<head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>临时主页</title>
-  </head>
-  <body>
-    <h1>欢迎来到我的网站</h1>
-    <p>这里目前还没什么项目，想玩玩我的<a href="/rzkxsys/">ARG游戏</a>吗？</p>
-  </body>
+    <title>主页 - CyberTrainerX</title>
+    <style>
+        body { font-family: sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; line-height: 1.8; }
+        h1 { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        ul { list-style: none; padding: 0; }
+        li { margin: 10px 0; }
+        a { text-decoration: none; color: #0366d6; font-size: 1.2em; display: block; padding: 10px; background: #f6f8fa; border-radius: 5px;}
+        a:hover { background: #e1e4e8; }
+        /* 搜索框反向显示 */
+        .search-container { margin: 20px 0; text-align: center; }
+        #reverse-search { padding: 8px; width: 200px; transform: scaleX(-1); transition: 0.3s; }
+        footer { text-align: center; margin-top: 50px; color: #666; font-size: 0.9em; }
+    </style>
+</head>
+<body>
+    <h1>CyberTrainerX</h1>
+    
+    <div class="search-container">
+        <!-- oninput 时，如果有字，就恢复正常方向，没字就反向 -->
+        <input type="text" id="reverse-search" placeholder="反向搜索" oninput="this.style.transform = this.value ? 'none' : 'scaleX(-1)'">
+    </div>
+
+    <ul>
+        <li><a href="./games.html">游戏项目</a></li>
+        <li><a href="./notices.html">公告栏</a></li>
+        <li><a href="./board.html">留言板</a></li>
+        <li><a href="./suggest.html">意见箱</a></li>
+        <li><a href="./explorer.html">文件资源站</a></li>
+        <li><a href="./rzkxsys/index.html">解谜系统 (ARG)</a></li>
+        
+        <!-- 未做功能 Alert -->
+        <li><a href="javascript:void(0)" onclick="alert('聊天室正在建设中，敬请期待！')">聊天室 (未做)</a></li>
+        <li><a href="javascript:void(0)" onclick="alert('汉字大战正在开发中！')">汉字大战 (未做)</a></li>
+    </ul>
+
+    <footer>作者：CyberTrainerX &copy; 2026</footer>
+</body>
 </html>
