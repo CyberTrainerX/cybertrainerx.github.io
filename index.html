@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>主页</title>
+    <title>主页 - CyberTrainerX</title>
     <style>
         body { font-family: sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; line-height: 1.8; }
         h1 { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; }
@@ -10,18 +10,23 @@
         li { margin: 10px 0; }
         a { text-decoration: none; color: #0366d6; font-size: 1.2em; display: block; padding: 10px; background: #f6f8fa; border-radius: 5px;}
         a:hover { background: #e1e4e8; }
-        /* 搜索框反向显示 */
-        .search-container { margin: 20px 0; text-align: center; }
-        #reverse-search { padding: 8px; width: 200px; transform: scaleX(-1); transition: 0.3s; }
-        footer { text-align: center; margin-top: 50px; color: #666; font-size: 0.9em; }
+        
+        /* 搜索框样式 */
+        .search-container { margin: 20px 0; display: flex; justify-content: center; gap: 10px; }
+        #search-input { padding: 8px; width: 200px; border: 1px solid #ccc; border-radius: 4px; }
+        #search-btn { padding: 8px 16px; cursor: pointer; background: #0366d6; color: white; border: none; border-radius: 4px; }
+        #search-btn:hover { background: #0056b3; }
     </style>
 </head>
 <body>
     <h1>CyberTrainerX</h1>
     
     <div class="search-container">
-        <!-- oninput 时，如果有字，就恢复正常方向，没字就反向 -->
-        <input type="text" id="reverse-search" placeholder="反向搜索" oninput="this.style.transform = this.value ? 'none' : 'scaleX(-1)'">
+        <!-- 使用表单 GET 提交，自动将搜索词作为参数拼接到 URL 后面 -->
+        <form action="./index.html" method="GET" onsubmit="return checkSearch()">
+            <input type="text" id="search-input" name="q" placeholder="搜索站点内容..." required>
+            <button type="submit" id="search-btn">搜索</button>
+        </form>
     </div>
 
     <ul>
@@ -32,11 +37,34 @@
         <li><a href="./explorer.html">文件资源站</a></li>
         <li><a href="./rzkxsys/index.html">解谜系统 (ARG)</a></li>
         
-        <!-- 未做功能 Alert -->
+        <!-- 笔记要求：未做功能用 Alert -->
         <li><a href="javascript:void(0)" onclick="alert('聊天室正在建设中，敬请期待！')">聊天室 (未做)</a></li>
         <li><a href="javascript:void(0)" onclick="alert('汉字大战正在开发中！')">汉字大战 (未做)</a></li>
     </ul>
 
-    <footer>作者：CyberTrainerX &copy; 2026</footer>
+    <footer style="text-align: center; margin-top: 50px; color: #666; font-size: 0.9em;">作者：CyberTrainerX &copy; 2024</footer>
+
+    <script>
+        // 页面加载时，检查 URL 中是否带有参数（例如：index.html?q=测试）
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const query = urlParams.get('q'); // 获取参数 q 的值
+            
+            if (query) {
+                // 如果参数存在，弹窗提示搜索未完成
+                alert(`搜索还未完成！\n您搜索的关键词是：${query}`);
+            }
+        }
+
+        // 提交表单时的简单校验（可选，防止空搜索）
+        function checkSearch() {
+            const val = document.getElementById('search-input').value.trim();
+            if (!val) {
+                alert("请输入搜索内容！");
+                return false; // 阻止表单提交
+            }
+            return true;
+        }
+    </script>
 </body>
 </html>
