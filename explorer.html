@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>文件资源下载站</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; line-height: 1.6; }
+        h1 { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid #ccc; padding-bottom: 10px; flex-wrap: wrap;}
+        .tab-btn { padding: 8px 15px; cursor: pointer; background: #f6f8fa; border: 1px solid #ddd; border-radius: 4px; text-decoration: none; color: #333; }
+        .tab-btn.active { background: #0366d6; color: white; border-color: #0366d6; }
+        .tab-btn:hover:not(.active) { background: #e1e4e8; }
+        .container { display: flex; gap: 20px; flex-wrap: wrap; }
+        .list-area { flex: 1; min-width: 300px; border: 1px solid #ccc; border-radius: 4px; padding: 10px; background: #fafafa; }
+        .preview-area { flex: 1.5; min-width: 400px; border: 1px solid #ccc; border-radius: 4px; padding: 20px; background: #fff; min-height: 400px; overflow: auto;}
+        .file-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #eee; }
+        .file-item:hover { background: #f0f0f0; }
+        .btn { padding: 5px 10px; border-radius: 4px; text-decoration: none; font-size: 0.9em; cursor: pointer; border: none; color: white; }
+        .btn-preview { background: #0366d6; margin-right: 5px;}
+        .btn-download { background: #28a745; }
+        iframe { width: 100%; height: 500px; border: 1px solid #ddd; background: #fff; }
+        img, video { max-width: 100%; max-height: 500px; border-radius: 4px; }
+        .back { display: block; text-align: center; margin-top: 30px; text-decoration: none; color: #0366d6; }
+    </style>
+</head>
+<body>
+    <h1>文件资源下载站</h1>
+    <div class="tabs">
+        <a href="#" class="tab-btn active">CDN_Public</a>
+        <a href="#" class="tab-btn" onclick="alert('蓝奏云文件：请直接通过外部链接访问。')">蓝奏云文件</a>
+        <a href="#" class="tab-btn" onclick="alert('标签功能暂未开放。')">标签 (暂未开放)</a>
+        <a href="#" class="tab-btn" onclick="alert('123盘文件：请直接通过外部链接访问。')">123盘文件</a>
+        <a href="./develop.html" class="tab-btn">站点管理</a>
+    </div>
+
+    <div class="container">
+        <div class="list-area">
+            <h3 style="margin-top:0; display:flex; justify-content:space-between;">
+                <span>/public 目录</span>
+                <button onclick="askPrivate()" style="font-size:0.6em; padding:2px 5px; cursor:pointer;">尝试访问上一级(私有)</button>
+            </h3>
+            <div id="file-list">正在获取目录...</div>
+        </div>
+        <div class="preview-area" id="preview-box">
+            <h3 style="margin-top:0;">预览区</h3>
+            <p style="color:#666;">点击左侧文件的“预览”按钮以查看内容。</p>
+        </div>
+    </div>
+    <a href="./index.html" class="back">← 返回主页</a>
+
+    <script>
+        const OWNER = 'Cybertrainerx';
+        const REPO = 'resources';
+        const BRANCH = 'main';
+        const FOLDER = 'public';
+
+        function askPrivate() {
+            const pwd = prompt("检测到您正在尝试访问私有区域。\n请输入访问密码：");
+            if (pwd === null) return;
+            if (pwd === 'admin123') { alert("验证成功！但纯前端无法列出私有目录文件。"); } 
+            else { alert("密码错误！访问被拒绝。"); }
+        }
+
+        async function loadFiles() {
+            const container = document.getElementById('file-list');
+            try {
+                const res = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FOLDER}?ref=${BRANCH}`);
+                if (!res.ok) throw new Error("无法获取目录");
+                const files = await res.json();
+                
+                container.innerHTML = '';
+                if (files.length === 0) { container.innerHTML = '目录为空。'; return; }
+
+                files.forEach(file => {
+                    if (file.type === 'file') {
+                        const rawUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${BRANCH}/${FOLDER}/${file.name}`;
+                        const item = document.createElement('div');
+                        item.className = 'file-item';
+                        item.innerHTML = `
+                            <span style="word-break:break-all; font-size:0.9em;">📄 ${file.name}</span>
+                            <div style="white-space:nowrap;">
+                                <button class="btn btn-preview" onclick="previewFile('${rawUrl}', '${file.name}')">预览</button>
+                                <a href="${rawUrl}" class="btn btn-download" download>下载</a>
+                            </div>`;
+                        container.appendChild(item);
+                    }
+                });
+            } catch (e) { container.innerHTML = `<span style="color:red;">加载失败: ${e.message}</span>`; }
+        }
+
+        async function previewFile(url, fileName) {
+            const box = document.getElementById('preview-box');
+            box.innerHTML = `<h3>${fileName}</h3><p>正在判断文件类型并加载...</p>`;
+            try {
+                const res = await fetch(url, { method: 'HEAD' }); 
+                const contentType = res.headers.get('content-type') || '';
+
+                if (contentType.includes('text/') || contentType.includes('application/json') || contentType.includes('javascript')) {
+                    box.innerHTML = `<h3>${fileName}</h3><iframe src="${url}"></iframe>`;
+                } else if (contentType.includes('image/')) {
+                    box.innerHTML = `<h3>${fileName}</h3><img src="${url}" alt="${fileName}">`;
+                } else if (contentType.includes('audio/')) {
+                    box.innerHTML = `<h3>${fileName}</h3><audio controls src="${url}" style="width:100%;"></audio>`;
+                } else if (contentType.includes('video/')) {
+                    box.innerHTML = `<h3>${fileName}</h3><video controls src="${url}"></video>`;
+                } else {
+                    box.innerHTML = `
+                        <h3>${fileName}</h3>
+                        <p style="color:#d73a49;">⚠️ 此文件为二进制或不支持预览的格式。</p>
+                        <a href="${url}" class="btn btn-download" download style="display:inline-block; margin-top:10px; padding:10px 20px;">直接下载文件</a>`;
+                }
+            } catch (e) { box.innerHTML = `<h3>${fileName}</h3><p style="color:red;">预览失败: ${e.message}</p>`; }
+        }
+        loadFiles();
+    </script>
+</body>
+</html>
