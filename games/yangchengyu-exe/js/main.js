@@ -432,8 +432,8 @@ document.getElementById('btn-start').onclick = () => {
 document.getElementById('btn-ycy').onclick = () => {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('ycymode') === '1') {
-        const pwd = prompt("请输入本人模式密码 (默认: 123456)");
-        if (pwd === '123456') {
+        const pwd = prompt("请输入本人模式密码:");
+        if (pwd === 'yangcy666666') {
             const name = document.getElementById('username').value || "杨承谕本尊";
             const avatar = document.getElementById('avatar-url') ? document.getElementById('avatar-url').value : "";
             game.start(name, true, avatar);
