@@ -1,16 +1,21 @@
-// js/main.js
 import * as THREE from 'three';
 import { NetworkManager } from './network.js';
 import { Pathfinder } from './pathfinding.js';
-import { Entity } from './entity.js';
+import { Entity, ItemMesh } from './entity.js';
 
 window.addEventListener('error', function(e) {
     const errDiv = document.getElementById('error-log');
-    if(errDiv) {
-        errDiv.style.display = 'block';
-        errDiv.innerText = "⚠️ 脚本报错: " + (e.message || e.error) + " (按F12查看详情)";
-    }
+    if(errDiv) { errDiv.style.display = 'block'; errDiv.innerText = "⚠️ 报错: " + e.message; }
 });
+
+function mulberry32(a) {
+    return function() {
+      var t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    }
+}
 
 class Game {
     constructor() {
@@ -34,7 +39,7 @@ class Game {
         this.mapSize = 40; this.cellSize = 2; 
         this.grid = []; this.walls = [];
         
-        this.isPlaying = false; // ★ 修复：增加游戏是否开始的标志
+        this.isPlaying = false; 
         this.gameState = 'WAITING'; 
         this.timeLeft = 50;
         
@@ -56,7 +61,7 @@ class Game {
         this.animate();
     }
 
-    generateMap() {
+    generateMap(rng) {
         this.walls.forEach(w => this.scene.remove(w));
         this.walls = [];
         this.grid = Array(this.mapSize).fill(0).map(() => Array(this.mapSize).fill(0));
@@ -73,8 +78,8 @@ class Game {
         for (let x = 2; x < this.mapSize - 2; x++) {
             for (let z = 2; z < this.mapSize - 2; z++) {
                 if (x % 8 < 2 || z % 8 < 2) continue;
-                if (Math.random() < 0.3) this.grid[x][z] = 1;
-                else if (Math.random() < 0.1) this.grid[x][z] = 2;
+                if (rng() < 0.3) this.grid[x][z] = 1;
+                else if (rng() < 0.1) this.grid[x][z] = 2;
             }
         }
 
@@ -97,7 +102,7 @@ class Game {
         this.pathfinder = new Pathfinder(this.grid, this.cellSize);
         const getEmpty = () => {
             let x, z;
-            do { x = Math.floor(Math.random() * (this.mapSize - 2) + 1); z = Math.floor(Math.random() * (this.mapSize - 2) + 1); } while (this.grid[x][z] !== 0);
+            do { x = Math.floor(rng() * (this.mapSize - 2) + 1); z = Math.floor(rng() * (this.mapSize - 2) + 1); } while (this.grid[x][z] !== 0);
             return { x: x * this.cellSize + 1, z: z * this.cellSize + 1 };
         };
 
@@ -109,16 +114,16 @@ class Game {
         this.goalMesh.position.set(this.endPos.x, 0.1, this.endPos.z);
         this.scene.add(this.goalMesh);
 
+        // 清理并生成新的精美道具
         this.worldItems.forEach(i => this.scene.remove(i.mesh));
         this.worldItems = [];
         const types = ['shoes', 'flash', 'trap'];
         for(let i=0; i<3; i++) {
-            const pos = getEmpty(); const type = types[i];
-            const color = type === 'shoes' ? 0x4af0b0 : (type === 'flash' ? 0xffe74a : 0xb27aff);
-            const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.6), new THREE.MeshBasicMaterial({ color }));
-            mesh.position.set(pos.x, 1, pos.z);
-            this.scene.add(mesh);
-            this.worldItems.push({ mesh, type, pos: mesh.position });
+            const pos = getEmpty(); 
+            const type = types[i];
+            const id = `item_${i}`; // 唯一ID用于同步
+            const mesh = ItemMesh.create(type, this.scene, pos.x, pos.z);
+            this.worldItems.push({ id, mesh, type, pos: mesh.position });
         }
     }
 
@@ -131,21 +136,49 @@ class Game {
         }
         
         this.isYCY = isYCY;
+        this.playerName = name;
         document.getElementById('role').innerText = isYCY ? "本尊" : "逃生者";
-        this.generateMap();
-        
-        this.player = new Entity(this.scene, isYCY, name);
-        this.player.setPos(this.startPos.x, this.startPos.z);
-        this.player.group.visible = isYCY; 
+        this.showToast("正在同步地图...");
 
-        this.aiChaser = new Entity(this.scene, true, "杨承谕");
-        this.aiChaser.setPos(this.chaserPos.x, this.chaserPos.z);
-        
-        this.isPlaying = true;
-        this.gameState = 'WAITING'; 
         this.network.connect(name, isYCY);
+
+        let seedReceived = false;
+        this.network.onSeed = (seed) => {
+            if (seedReceived) return;
+            seedReceived = true;
+            this.initGame(seed);
+        };
+
+        setTimeout(() => {
+            if (!seedReceived) {
+                seedReceived = true;
+                const newSeed = Math.floor(Math.random() * 1000000);
+                this.network.broadcastSeed(newSeed);
+                this.initGame(newSeed);
+            }
+        }, 1500);
+    }
+
+    initGame(seed) {
+        const rng = mulberry32(seed);
+        this.generateMap(rng);
         
-        if(isYCY) this.gameState = 'PLAYING'; 
+        this.player = new Entity(this.scene, this.isYCY, this.playerName);
+        
+        if (this.isYCY) {
+            this.player.setPos(this.chaserPos.x, this.chaserPos.z);
+            this.player.group.visible = true; 
+        } else {
+            this.player.setPos(this.startPos.x, this.startPos.z);
+            this.player.group.visible = false; 
+            this.aiChaser = new Entity(this.scene, true, "杨承谕");
+            this.aiChaser.setPos(this.chaserPos.x, this.chaserPos.z);
+        }
+
+        this.camera.position.copy(this.player.group.position).add(new THREE.Vector3(0, 2, 0));
+        this.isPlaying = true;
+        this.gameState = this.isYCY ? 'PLAYING' : 'WAITING'; 
+        this.showToast("地图已生成！");
     }
 
     networkInit() {
@@ -154,8 +187,12 @@ class Game {
                 if (this.humanYCY) this.scene.remove(this.humanYCY.group);
                 this.humanYCY = new Entity(this.scene, true, data.name);
                 this.network.others[id].entity = this.humanYCY;
-                if (this.aiChaser) { this.scene.remove(this.aiChaser.group); this.aiChaser = null; }
-                this.showToast("⚠️ 本尊降临！");
+                // ★ 如果本尊来了，普通玩家的 AI 消失，目标换成本尊
+                if (this.aiChaser) { 
+                    this.scene.remove(this.aiChaser.group); 
+                    this.aiChaser = null; 
+                }
+                this.showToast("⚠️ 本尊降临，AI 已下班！");
             } else {
                 this.network.others[id].entity = new Entity(this.scene, false, data.name);
             }
@@ -172,11 +209,22 @@ class Game {
                 if (this.network.others[id].isYCY) this.humanYCY = null;
             }
         };
+        // ★ 同步道具被拾取
+        this.network.onItemTaken = (itemId) => {
+            const idx = this.worldItems.findIndex(i => i.id === itemId);
+            if (idx !== -1) {
+                this.scene.remove(this.worldItems[idx].mesh);
+                this.worldItems.splice(idx, 1);
+            }
+        };
     }
 
     doAttack() {
         if(this.gameState !== 'WAITING' || this.isYCY) return;
-        const dist = this.player.group.position.distanceTo(this.aiChaser.group.position);
+        const target = this.humanYCY || this.aiChaser; // 优先打本尊
+        if(!target) return;
+        
+        const dist = this.player.group.position.distanceTo(target.group.position);
         if (dist < 3.0) {
             this.gameState = 'PLAYING'; this.timeLeft = 50;
             this.showToast("你揍了杨承谕一拳！快跑！！！"); this.buffStun = 3.0;
@@ -189,9 +237,12 @@ class Game {
         for (let i = 0; i < this.worldItems.length; i++) {
             const item = this.worldItems[i];
             if (this.player.group.position.distanceTo(item.pos) < 2.0) {
-                this.inventory.push(item.type); this.scene.remove(item.mesh);
-                this.worldItems.splice(i, 1); this.updateInventoryUI();
-                this.showToast("拾取了 " + item.type); return;
+                this.inventory.push(item.type);
+                this.network.send({ type: 'item_taken', itemId: item.id }); // 广播
+                this.network.onItemTaken(item.id); // 本地删除
+                this.updateInventoryUI();
+                this.showToast("拾取了 " + item.type);
+                return;
             }
         }
         this.showToast("附近没有物品");
@@ -236,7 +287,7 @@ class Game {
         });
 
         this.renderer.domElement.addEventListener('click', () => {
-            if(this.isPlaying && !this.isYCY && document.pointerLockElement !== this.renderer.domElement) this.renderer.domElement.requestPointerLock();
+            if(this.isPlaying && document.pointerLockElement !== this.renderer.domElement) this.renderer.domElement.requestPointerLock();
         });
         addEventListener('mousemove', e => {
             if (document.pointerLockElement === this.renderer.domElement) {
@@ -249,7 +300,7 @@ class Game {
         let jid = null, lookId = null, lastX = 0, lastY = 0;
 
         document.body.addEventListener('touchstart', e => {
-            if (!this.isPlaying || this.isYCY) return; 
+            if (!this.isPlaying) return; 
             for (let t of e.changedTouches) {
                 if (t.target === joy || joy.contains(t.target)) jid = t.identifier;
                 else if (t.clientX > innerWidth / 2 && !t.target.classList.contains('m-btn')) {
@@ -259,7 +310,7 @@ class Game {
         }, { passive: false });
 
         document.body.addEventListener('touchmove', e => {
-            if (!this.isPlaying || this.isYCY) return;
+            if (!this.isPlaying) return;
             for (let t of e.changedTouches) {
                 if (t.identifier === jid) {
                     e.preventDefault();
@@ -313,17 +364,26 @@ class Game {
     }
 
     update(dt) {
-        // ★ 最核心修复：如果玩家对象还没创建（游戏未开始），直接跳过所有逻辑
-        if (!this.player || !this.aiChaser) return; 
+        if (!this.player) return; 
         if (this.gameState === 'DEAD') return;
 
+        if (this.aiChaser) this.aiChaser.updateAnim(dt, this.gameState === 'PLAYING' ? 1.5 : 0.2);
+        if (this.humanYCY) this.humanYCY.updateAnim(dt, 1.5);
+
         if (this.gameState === 'PLAYING') {
-            this.timeLeft -= dt;
-            document.getElementById('timer').innerText = Math.max(0, this.timeLeft).toFixed(1);
-            if (this.timeLeft <= 0) this.die("上课铃响了！");
+            if (!this.isYCY) {
+                this.timeLeft -= dt;
+                document.getElementById('timer').innerText = Math.max(0, this.timeLeft).toFixed(1);
+                if (this.timeLeft <= 0) this.die("上课铃响了！");
+            } else {
+                document.getElementById('timer').innerText = "捕猎中";
+                document.getElementById('timer').style.color = "#ff2b3d";
+            }
         } else {
-            document.getElementById('timer').innerText = "快揍他！";
-            document.getElementById('timer').style.color = "#ffe74a";
+            if (!this.isYCY) {
+                document.getElementById('timer').innerText = "快揍他！";
+                document.getElementById('timer').style.color = "#ffe74a";
+            }
         }
 
         if (this.buffSpeed > 0) this.buffSpeed -= dt;
@@ -334,65 +394,80 @@ class Game {
         let shouldSendNet = false;
         if (this.netCooldown <= 0) { this.netCooldown = 0.05; shouldSendNet = true; }
 
-        if (!this.isYCY) {
-            let forward = (this.keys.w - this.keys.s) + this.moveInput.y;
-            let strafe = (this.keys.d - this.keys.a) + this.moveInput.x;
+        let forward = (this.keys.w - this.keys.s) + this.moveInput.y;
+        let strafe = (this.keys.d - this.keys.a) + this.moveInput.x;
+        
+        if (forward !== 0 || strafe !== 0) {
+            const len = Math.hypot(forward, strafe); forward /= len; strafe /= len;
+            const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
+            const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+            const spd = this.isYCY ? 7.0 : (this.buffSpeed > 0 ? 9 : 5.5);
             
-            if (forward !== 0 || strafe !== 0) {
-                const len = Math.hypot(forward, strafe); forward /= len; strafe /= len;
-                const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-                const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
-                const spd = this.buffSpeed > 0 ? 9 : 5.5;
-                
-                const moveX = (fx * forward + rx * strafe) * spd * dt;
-                const moveZ = (fz * forward + rz * strafe) * spd * dt;
+            const moveX = (fx * forward + rx * strafe) * spd * dt;
+            const moveZ = (fz * forward + rz * strafe) * spd * dt;
 
-                if (!this.checkCollision(this.player.group.position.x + moveX, this.player.group.position.z)) this.player.group.position.x += moveX;
-                if (!this.checkCollision(this.player.group.position.x, this.player.group.position.z + moveZ)) this.player.group.position.z += moveZ;
-                
-                if (shouldSendNet) this.network.send({ type: 'move', x: this.player.group.position.x, z: this.player.group.position.z, rot: this.yaw });
-            }
+            if (!this.checkCollision(this.player.group.position.x + moveX, this.player.group.position.z)) this.player.group.position.x += moveX;
+            if (!this.checkCollision(this.player.group.position.x, this.player.group.position.z + moveZ)) this.player.group.position.z += moveZ;
+            
+            if (shouldSendNet) this.network.send({ type: 'move', x: this.player.group.position.x, z: this.player.group.position.z, rot: this.yaw });
+        }
 
+        if (this.isYCY) {
+            const camOffset = new THREE.Vector3(Math.sin(this.yaw) * -7, 5, Math.cos(this.yaw) * -7);
+            this.camera.position.copy(this.player.group.position).add(camOffset);
+            this.camera.lookAt(this.player.group.position.clone().add(new THREE.Vector3(0, 1.5, 0)));
+            this.player.group.rotation.y = this.yaw;
+        } else {
             this.camera.position.copy(this.player.group.position).add(new THREE.Vector3(0, 1.5, 0));
             this.camera.rotation.order = 'YXZ';
             this.camera.rotation.y = this.yaw + (this.isMirror ? Math.PI : 0); 
             this.camera.rotation.x = this.pitch;
+        }
 
-            if (this.aiChaser && this.gameState === 'PLAYING') {
-                const dist = this.aiChaser.group.position.distanceTo(this.player.group.position);
+        if (!this.isYCY) {
+            // 如果有真人本尊，就追真人
+            const target = this.humanYCY || this.aiChaser;
+            if (target && this.gameState === 'PLAYING') {
+                const dist = target.group.position.distanceTo(this.player.group.position);
                 if (dist < 1.5 && this.buffStun <= 0) return this.die("被杨承谕抓住了！");
 
-                const aiSpd = this.buffStun > 0 ? 0 : (this.buffSlow > 0 ? 2.5 : 5.5);
-                
-                if (aiSpd > 0) {
-                    if (dist < 15) {
-                        let dx = this.player.group.position.x - this.aiChaser.group.position.x;
-                        let dz = this.player.group.position.z - this.aiChaser.group.position.z;
-                        this.aiChaser.group.position.x += (dx/dist)*aiSpd*dt;
-                        this.aiChaser.group.position.z += (dz/dist)*aiSpd*dt;
-                        this.aiChaser.path = []; 
-                    } else {
-                        this.pathCooldown -= dt;
-                        if (this.pathCooldown <= 0) {
-                            this.pathCooldown = 0.5;
-                            const newPath = this.pathfinder.findPath(this.aiChaser.group.position.x, this.aiChaser.group.position.z, this.player.group.position.x, this.player.group.position.z);
-                            this.aiChaser.path = (newPath && newPath.length > 0) ? newPath : [];
-                        }
-                        if (this.aiChaser.path && this.aiChaser.path.length > 0) {
-                            const t = this.aiChaser.path[0];
-                            let dx = t.x - this.aiChaser.group.position.x, dz = t.z - this.aiChaser.group.position.z;
-                            if (Math.hypot(dx, dz) > 0.5) {
-                                this.aiChaser.group.position.x += (dx/Math.hypot(dx,dz))*aiSpd*dt;
-                                this.aiChaser.group.position.z += (dz/Math.hypot(dx,dz))*aiSpd*dt;
-                            } else { this.aiChaser.path.shift(); }
+                if (this.aiChaser && !this.humanYCY) {
+                    const aiSpd = this.buffStun > 0 ? 0 : (this.buffSlow > 0 ? 2.5 : 5.5);
+                    if (aiSpd > 0) {
+                        if (dist < 15) {
+                            let dx = this.player.group.position.x - this.aiChaser.group.position.x;
+                            let dz = this.player.group.position.z - this.aiChaser.group.position.z;
+                            this.aiChaser.group.position.x += (dx/dist)*aiSpd*dt;
+                            this.aiChaser.group.position.z += (dz/dist)*aiSpd*dt;
+                        } else {
+                            this.pathCooldown -= dt;
+                            if (this.pathCooldown <= 0) {
+                                this.pathCooldown = 0.5;
+                                const newPath = this.pathfinder.findPath(this.aiChaser.group.position.x, this.aiChaser.group.position.z, this.player.group.position.x, this.player.group.position.z);
+                                this.aiChaser.path = (newPath && newPath.length > 0) ? newPath : [];
+                            }
+                            if (this.aiChaser.path && this.aiChaser.path.length > 0) {
+                                const t = this.aiChaser.path[0];
+                                let dx = t.x - this.aiChaser.group.position.x, dz = t.z - this.aiChaser.group.position.z;
+                                if (Math.hypot(dx, dz) > 0.5) {
+                                    this.aiChaser.group.position.x += (dx/Math.hypot(dx,dz))*aiSpd*dt;
+                                    this.aiChaser.group.position.z += (dz/Math.hypot(dx,dz))*aiSpd*dt;
+                                } else { this.aiChaser.path.shift(); }
+                            }
                         }
                     }
                 }
             }
 
             if (this.gameState === 'PLAYING' && Math.hypot(this.player.group.position.x - this.endPos.x, this.player.group.position.z - this.endPos.z) < 2) {
-                this.gameState = 'DEAD'; this.network.disconnect();
-                alert("成功坐回座位！"); location.reload();
+                this.win();
+            }
+        } else {
+            for (let id in this.network.others) {
+                const p = this.network.others[id];
+                if (p.entity && !p.isYCY && p.entity.group.position.distanceTo(this.player.group.position) < 2.0) {
+                    this.showToast("抓到 " + p.name + " !");
+                }
             }
         }
     }
@@ -402,6 +477,12 @@ class Game {
         document.exitPointerLock();
         document.getElementById('death-msg').innerText = reason + " 连接已断开。";
         document.getElementById('death').classList.remove('hidden');
+    }
+
+    win() {
+        this.gameState = 'DEAD'; this.network.disconnect();
+        document.exitPointerLock();
+        document.getElementById('win').classList.remove('hidden');
     }
 
     animate() {
@@ -415,13 +496,7 @@ window.addEventListener('DOMContentLoaded', () => {
     try {
         const game = new Game();
         document.getElementById('btn-start').onclick = () => {
-            try {
-                const name = document.getElementById('username').value.trim() || "路人";
-                game.start(name, false);
-            } catch (e) {
-                alert("启动失败！报错信息：" + e.message);
-                console.error(e);
-            }
+            try { game.start(document.getElementById('username').value.trim() || "路人", false); } catch (e) { alert("启动失败：" + e.message); }
         };
         document.getElementById('btn-ycy').onclick = () => {
             if (new URLSearchParams(location.search).get('ycymode') === '1') {
@@ -430,6 +505,6 @@ window.addEventListener('DOMContentLoaded', () => {
             } else alert("请在网址后加 ?ycymode=1");
         };
     } catch(e) {
-        alert("初始化严重失败！报错：" + e.message);
+        alert("初始化失败：" + e.message);
     }
 });
