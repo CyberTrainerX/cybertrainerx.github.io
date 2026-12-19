@@ -1,126 +1,154 @@
 import * as THREE from 'three';
 
-export class Entity {
-    constructor(scene, isYCY = false, name = "玩家") {
-        this.scene = scene;
-        this.isYCY = isYCY;
-        this.name = name;
-        this.group = new THREE.Group();
-        scene.add(this.group);
-        this.parts = {}; 
-        this.phase = 0;
-        this.build();
+// 统一火柴人模型（Demo 风格：杨承谕与玩家同款）
+export class StickEntity {
+  constructor(scene, isYCY = false, name = '玩家', isGhost = false) {
+    this.scene = scene;
+    this.isYCY = isYCY;
+    this.name = name;
+    this.group = new THREE.Group();
+    this.parts = {};
+    this.phase = Math.random() * 6;
+    this.isGhost = isGhost; // 本尊视角下的透视模型
+    scene.add(this.group);
+    this.build();
+  }
+
+  build() {
+    const bodyColor = this.isYCY ? 0xff2b3d : 0x4af0b0;
+    const headColor = this.isYCY ? 0xff6b7a : 0x7b87a8;
+    const mat = new THREE.MeshBasicMaterial({
+      color: bodyColor,
+      transparent: this.isGhost,
+      opacity: this.isGhost ? 0.5 : 1.0
+    });
+    const headMat = new THREE.MeshBasicMaterial({
+      color: headColor,
+      transparent: this.isGhost,
+      opacity: this.isGhost ? 0.55 : 1.0
+    });
+
+    // 躯干
+    this.parts.torso = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.75, 6), mat);
+    this.parts.torso.position.y = 1.0;
+    this.group.add(this.parts.torso);
+
+    // 头
+    this.parts.head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), headMat);
+    this.parts.head.position.y = 1.62;
+    this.group.add(this.parts.head);
+
+    // 四肢（旋转支点在顶部）
+    const limbGeo = new THREE.CylinderGeometry(0.055, 0.045, 0.72, 6);
+    limbGeo.translate(0, -0.36, 0);
+
+    this.parts.armL = new THREE.Mesh(limbGeo, mat);
+    this.parts.armL.position.set(-0.12, 1.34, 0);
+    this.group.add(this.parts.armL);
+
+    this.parts.armR = new THREE.Mesh(limbGeo, mat);
+    this.parts.armR.position.set(0.12, 1.34, 0);
+    this.group.add(this.parts.armR);
+
+    this.parts.legL = new THREE.Mesh(limbGeo, mat);
+    this.parts.legL.position.set(-0.08, 0.62, 0);
+    this.group.add(this.parts.legL);
+
+    this.parts.legR = new THREE.Mesh(limbGeo, mat);
+    this.parts.legR.position.set(0.08, 0.62, 0);
+    this.group.add(this.parts.legR);
+
+    // 头顶名字牌
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    const label = this.isYCY ? (this.name.includes('本尊') ? '杨承谕(本尊)' : '杨承谕') : this.name;
+    ctx.font = 'bold 34px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(128 - tw / 2 - 14, 8, tw + 28, 48);
+    ctx.fillStyle = this.isYCY ? '#ff4757' : '#4af0b0';
+    ctx.fillText(label, 128, 34);
+
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(canvas),
+      depthTest: false,
+      transparent: true
+    }));
+    sprite.position.y = 2.15;
+    sprite.scale.set(1.8, 0.45, 1);
+    this.group.add(sprite);
+  }
+
+  setPos(x, z) {
+    if (typeof x !== 'number' || typeof z !== 'number' || isNaN(x) || isNaN(z)) return;
+    this.group.position.set(x, 0, z);
+  }
+
+  updateAnim(dt, moving, isStunned, isSlowed) {
+    if (moving) this.phase += dt * (isSlowed ? 5 : 11);
+    const sw = moving ? Math.sin(this.phase) * 0.75 : 0;
+    const sw2 = moving ? Math.sin(this.phase + Math.PI) * 0.75 : 0;
+    const bob = moving ? Math.abs(Math.sin(this.phase)) * 0.06 : 0;
+    const jitter = isStunned ? (Math.random() - 0.5) * 0.12 : 0;
+
+    this.group.position.y = bob;
+    this.parts.torso.position.x = jitter;
+    this.parts.head.position.x = jitter;
+    this.parts.armL.rotation.x = sw;
+    this.parts.armR.rotation.x = sw2;
+    this.parts.legL.rotation.x = sw2;
+    this.parts.legR.rotation.x = sw;
+
+    if (isStunned) {
+      this.parts.torso.material.color.setHex(0xffd24a);
+    } else if (isSlowed) {
+      this.parts.torso.material.color.setHex(0xb27aff);
+    } else {
+      this.parts.torso.material.color.setHex(this.isYCY ? 0xff2b3d : 0x4af0b0);
     }
+  }
 
-    build() {
-        // 恢复经典红色火柴人
-        if (this.isYCY) {
-            const mat = new THREE.MeshLambertMaterial({ color: 0xff2b3d });
-            
-            this.parts.body = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.2, 8), mat);
-            this.parts.body.position.y = 1.0;
-            this.group.add(this.parts.body);
-
-            this.parts.head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), mat);
-            this.parts.head.position.y = 1.8;
-            this.group.add(this.parts.head);
-
-            const limbGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6);
-            limbGeo.translate(0, -0.45, 0); 
-
-            this.parts.armL = new THREE.Mesh(limbGeo, mat);
-            this.parts.armL.position.set(-0.15, 1.45, 0);
-            this.parts.armL.rotation.z = 0.3;
-            this.group.add(this.parts.armL);
-
-            this.parts.armR = new THREE.Mesh(limbGeo, mat);
-            this.parts.armR.position.set(0.15, 1.45, 0);
-            this.parts.armR.rotation.z = -0.3;
-            this.group.add(this.parts.armR);
-
-            this.parts.legL = new THREE.Mesh(limbGeo, mat);
-            this.parts.legL.position.set(-0.1, 0.45, 0);
-            this.group.add(this.parts.legL);
-
-            this.parts.legR = new THREE.Mesh(limbGeo, mat);
-            this.parts.legR.position.set(0.1, 0.45, 0);
-            this.group.add(this.parts.legR);
-
-            const nameCanvas = document.createElement('canvas');
-            nameCanvas.width = 256; nameCanvas.height = 64;
-            const nCtx = nameCanvas.getContext('2d');
-            nCtx.fillStyle = '#ff4757'; nCtx.font = 'bold 36px sans-serif'; nCtx.textAlign = 'center';
-            nCtx.fillText("杨承谕", 128, 48);
-            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(nameCanvas), depthTest: false, transparent: true }));
-            sprite.position.y = 2.4; sprite.scale.set(2, 0.5, 1);
-            this.group.add(sprite);
-        } else {
-            // 普通玩家
-            const mat = new THREE.MeshLambertMaterial({ color: 0x4af0b0 });
-            const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.8, 4, 8), mat);
-            mesh.position.y = 0.8;
-            this.group.add(mesh);
-
-            const canvas = document.createElement('canvas');
-            canvas.width = 256; canvas.height = 64;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#4af0b0'; ctx.font = 'bold 36px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(this.name, 128, 48);
-            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false, transparent: true }));
-            sprite.position.y = 1.8; sprite.scale.set(2, 0.5, 1);
-            this.group.add(sprite);
-        }
-    }
-
-    setPos(x, z) { this.group.position.set(x, 0, z); }
-
-    updateAnim(dt, speed) {
-        if (!this.isYCY) return;
-        this.phase += dt * speed * 10;
-        if (this.parts.armL) {
-            this.parts.armL.rotation.x = Math.sin(this.phase) * 0.8;
-            this.parts.armR.rotation.x = -Math.sin(this.phase) * 0.8;
-            this.parts.legL.rotation.x = -Math.sin(this.phase) * 0.8;
-            this.parts.legR.rotation.x = Math.sin(this.phase) * 0.8;
-        }
-    }
+  dispose() {
+    this.scene.remove(this.group);
+  }
 }
 
-// ★ 新增：独立的 3D 道具生成器
-export class ItemMesh {
-    static create(type, scene, x, z) {
-        const group = new THREE.Group();
-        group.position.set(x, 1, z);
-        
-        if (type === 'shoes') {
-            // 加速鞋：两只小鞋子
-            const mat = new THREE.MeshLambertMaterial({ color: 0x4af0b0 });
-            const geo = new THREE.BoxGeometry(0.3, 0.15, 0.6);
-            const shoe1 = new THREE.Mesh(geo, mat);
-            shoe1.position.set(-0.2, 0, 0);
-            const shoe2 = new THREE.Mesh(geo, mat);
-            shoe2.position.set(0.2, 0, 0.2);
-            group.add(shoe1, shoe2);
-        } else if (type === 'flash') {
-            // 闪光弹：黄色发光球体
-            const mat = new THREE.MeshLambertMaterial({ color: 0xffe74a, emissive: 0xaa8800 });
-            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), mat);
-            group.add(ball);
-        } else if (type === 'trap') {
-            // 陷阱：紫色扁平圆盘
-            const mat = new THREE.MeshLambertMaterial({ color: 0xb27aff });
-            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 16), mat);
-            group.add(base);
-        }
+// 2D Emoji 贴图道具（对应手稿第5、6条）
+export class EmojiItem {
+  constructor(scene, type, x, z, id) {
+    this.scene = scene;
+    this.type = type; // shoes | flash | trap | gun
+    this.id = id;
+    this.pos = new THREE.Vector3(x, 1.1, z);
 
-        // 悬浮光环
-        const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, side: THREE.DoubleSide });
-        const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.6, 16), glowMat);
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = -0.8; // 放在脚底
-        group.add(ring);
+    const emojiMap = {
+      shoes: '👟',
+      flash: '💥',
+      trap: '🐌',
+      gun: '🔫'
+    };
+    const canvas = document.createElement('canvas');
+    canvas.width = 128; canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.font = '88px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(emojiMap[type] || '❓', 64, 68);
 
-        scene.add(group);
-        return group;
-    }
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    this.sprite = new THREE.Sprite(mat);
+    this.sprite.scale.set(1.25, 1.25, 1);
+    this.sprite.position.copy(this.pos);
+    scene.add(this.sprite);
+  }
+  update(t) {
+    this.sprite.position.y = 1.1 + Math.sin(t * 3 + this.pos.x) * 0.14;
+  }
+  dispose() {
+    this.scene.remove(this.sprite);
+  }
 }
