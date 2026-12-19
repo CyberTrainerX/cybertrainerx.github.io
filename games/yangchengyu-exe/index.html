@@ -1,59 +1,134 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>杨承谕.exe - 3D校园联机版</title>
-    <link rel="stylesheet" href="./style.css">
-    <script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js"></script>
-    <script type="importmap">
-        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <title>杨承谕.exe</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
 </head>
 <body>
-    <div id="error-log" style="display:none; position:absolute; top:0; left:0; right:0; background:red; color:white; z-index:9999; padding:10px; font-size:12px; font-weight:bold;"></div>
+  <div id="error-log" class="hidden"></div>
+  <canvas id="game"></canvas>
 
-    <div id="hud" class="hidden">
-        <div class="box" id="timer-box">时间: <span id="timer">等待打醒</span></div>
-        <div class="box" id="role-box">身份: <span id="role">逃生者</span></div>
-        <div id="inventory">
-            <div class="slot" id="slot-0"></div>
-            <div class="slot" id="slot-1"></div>
-            <div class="slot" id="slot-2"></div>
-        </div>
+  <!-- 游戏内 HUD -->
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <div class="hud-box" id="timer-box">距上课铃: <span id="timer">等待打醒</span></div>
+      <div class="hud-box" id="role-box">身份: <span id="role-name">学生</span></div>
+      <div class="hud-box hidden" id="alive-box">存活玩家: <span id="alive-count">1</span></div>
     </div>
-    
-    <div id="toast" class="hidden">提示</div>
+    <div id="inventory"></div>
+    <div id="buffs"></div>
     <div id="crosshair" class="hidden">+</div>
+    <div id="target-tip" class="hidden">—</div>
+    <div id="shout-box"></div>
+    <div id="toast"></div>
+  </div>
 
-    <div id="mobile-ui" class="hidden">
-        <div id="joystick"><div id="knob"></div></div>
-        <div id="btn-attack" class="m-btn">👊</div>
-        <div id="btn-pick" class="m-btn">🖐</div>
-        <div id="btn-use" class="m-btn">🎒</div>
-        <div id="btn-mirror" class="m-btn">🪞</div>
+  <!-- 移动端控制 -->
+  <div id="mobile-ui" class="hidden">
+    <div id="stick-base"><div id="stick-knob"></div></div>
+    <button id="btn-attack" class="m-btn">👊<small>攻击</small></button>
+    <button id="btn-pick" class="m-btn">🖐<small>拾取</small></button>
+    <button id="btn-use" class="m-btn">🎒<small>使用</small></button>
+    <button id="btn-mirror" class="m-btn">🪞<small>后视</small></button>
+  </div>
+
+  <!-- 1. 登录界面 (对应手稿10-1) -->
+  <div id="login-screen" class="overlay">
+    <div class="card">
+      <h1 class="logo">欢迎游玩杨承谕！</h1>
+      <p class="sub">CYX Studio © 2026</p>
+      <div class="box-panel">
+        <div class="panel-title">输入一个名称以进入</div>
+        <input type="text" id="input-name" placeholder="输入玩家昵称" maxlength="10" autocomplete="off">
+        <div class="btn-row">
+          <button id="btn-login-mp" class="btn green">联机模式</button>
+          <button id="btn-login-sp" class="btn">单机模式</button>
+        </div>
+      </div>
     </div>
+  </div>
 
-    <div id="menu" class="overlay">
-        <h1>杨承谕.exe</h1>
-        <p>3D 随机校园 · 跨网联机</p>
-        <input type="text" id="username" placeholder="输入昵称" maxlength="10">
-        <button id="btn-start">进入校园</button>
-        <button id="btn-ycy" style="background:#333; margin-top:10px;">本人模式</button>
+  <!-- 2. 主菜单 (对应手稿10-2) -->
+  <div id="main-menu" class="overlay hidden">
+    <div class="card">
+      <h1 class="logo">杨承谕.exe</h1>
+      <p class="sub" id="menu-user-info">CYX Studio © 2026</p>
+      <div class="menu-stack">
+        <button id="btn-m-sp" class="btn">单机模式</button>
+        <button id="btn-m-mp" class="btn green">联机模式</button>
+        <button id="btn-m-more" class="btn purple">更多模式</button>
+        <button id="btn-m-help" class="btn dark">设置 / 帮助</button>
+      </div>
     </div>
+  </div>
 
-    <div id="death" class="overlay hidden" style="background:rgba(50,0,0,0.95)">
-        <h1 style="color:#ff4757; font-size:80px; margin:0; text-shadow:0 0 40px #ff4757;">大亖</h1>
-        <p id="death-msg" style="font-size:18px; margin:20px 0;">连接已断开</p>
-        <button onclick="location.reload()">重新连接</button>
+  <!-- 3. 更多模式 (对应手稿10-3，非清新内容) -->
+  <div id="more-menu" class="overlay hidden">
+    <div class="card">
+      <h1 class="logo" style="font-size:32px">更多模式</h1>
+      <p class="sub">（懂得都懂，猎奇/非清新内容）</p>
+      <div class="more-grid">
+        <div class="mode-item" id="mode-ycy">
+          <h3>本尊模式</h3>
+          <p>需密码，第一视角追杀，透视所有玩家</p>
+        </div>
+        <div class="mode-item" id="mode-pro">
+          <h3>专业模式</h3>
+          <p>极致难，全图TNT提示，自由与高难度</p>
+        </div>
+        <div class="mode-item" id="mode-debug">
+          <h3>调试模式</h3>
+          <p>跑得贼快，测试专用</p>
+        </div>
+        <div class="mode-item" id="mode-god">
+          <h3>无敌模式</h3>
+          <p>点了以后闪避/永不死亡</p>
+        </div>
+      </div>
+      <button id="btn-more-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
+  </div>
 
-    <div id="win" class="overlay hidden" style="background:rgba(0,50,20,0.95)">
-        <h1 style="color:#4af0b0; font-size:60px; margin:0; text-shadow:0 0 40px #4af0b0;">逃课成功</h1>
-        <p style="font-size:18px; margin:20px 0;">你成功回到了座位，今日份的活命达成！</p>
-        <button onclick="location.reload()" style="background:#4af0b0; color:#000;">再来一次</button>
+  <!-- 4. 设置与帮助 (对应手稿10-4) -->
+  <div id="help-menu" class="overlay hidden">
+    <div class="card">
+      <h1 class="logo" style="font-size:32px">设置 / 帮助</h1>
+      <div class="desc-box">
+        <p><b>基本目标：</b>先冲过去给走廊里的「杨承谕」一拳打醒（3秒缓冲），在上课铃响前跑回教室里的绿色座位光圈。</p>
+        <p><b>道具说明：</b>⚡加速鞋、💥闪光弹(需扔近杨承谕爆闪)、🐌减速陷阱(药水减速)、🔫真理(枪击后杨承谕消失5秒重生)。</p>
+        <p><b>操作：</b>电脑 WASD+鼠标，空格/J攻击，E拾取，Q使用/投掷，按住R后视镜。手机左摇杆+右滑视角+右下按钮。</p>
+        <p><b>本尊模式：</b>仅当网址带 <code>?ycymode=1</code> 时直接弹窗输密码开启。</p>
+      </div>
+      <button id="btn-help-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
+  </div>
 
-    <script type="module" src="./js/main.js"></script>
+  <!-- 5. 大亖界面 (还原Demo) -->
+  <div id="death-card" class="overlay hidden death-bg">
+    <div class="card">
+      <div class="bigdie">大亖</div>
+      <div class="stamp">GAME OVER · 已断连</div>
+      <p id="death-reason" class="reason-text">被杨承谕抓到了！</p>
+      <button id="btn-retry-death" class="btn red">重 新 开 始</button>
+    </div>
+  </div>
+
+  <!-- 6. 通关界面 (还原Demo) -->
+  <div id="win-card" class="overlay hidden win-bg">
+    <div class="card">
+      <div class="bigwin">安全上课</div>
+      <div class="sub">叮咚——你成功坐回了座位</div>
+      <p id="win-reason" class="reason-text">你躲过了杨承谕.exe 的追杀。</p>
+      <button id="btn-retry-win" class="btn green">再 玩 一 次</button>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>
