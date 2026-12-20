@@ -1,1 +1,118 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>CyberTrainerX 的博客</title><style>:root{--primary:#0366d6;--bg:#f6f8fa;--card:#fff;--text:#24292f;--muted:#57606a}body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}header{background:var(--card);border-bottom:1px solid #e1e4e8;padding:15px 20px;position:sticky;top:0;z-index:100}nav{max-width:800px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}nav a{text-decoration:none;color:var(--text);font-weight:500;margin-left:15px}nav a:hover{color:var(--primary)}main{max-width:800px;margin:40px auto;padding:0 20px}.hero{text-align:center;margin-bottom:40px}.hero h1{margin:0;font-size:2.5em}.hero p{color:var(--muted)}.search-box{display:flex;justify-content:center;gap:10px;margin-top:20px}.search-box input{padding:10px 15px;width:300px;border:1px solid #ccc;border-radius:20px;outline:none}.search-box input:focus{border-color:var(--primary)}.search-box button{padding:10px 20px;background:var(--primary);color:#fff;border:none;border-radius:20px;cursor:pointer}.search-box button:hover{background:#0056b3}#pro{text-align:center;color:#d73a49;margin-top:10px;font-weight:bold}.post-list{display:grid;gap:20px}.post-card{background:var(--card);border:1px solid #e1e4e8;border-radius:10px;padding:25px;transition:transform .2s,box-shadow .2s;text-decoration:none;color:inherit;display:block}.post-card:hover{transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,.1)}.post-card h2{margin:0 0 10px;color:var(--primary);font-size:1.4em}.post-card p{margin:0;color:var(--muted)}footer{text-align:center;padding:40px 20px;color:var(--muted);font-size:.9em}</style></head><body><header><nav><div style="font-weight:bold;font-size:1.2em">CyberTrainerX</div><div><a href="./index.html">首页</a><a href="./board.html">留言板</a><a href="./suggest.html">意见箱</a></div></nav></header><main><div class="hero"><h1>欢迎来到我的博客</h1><p>记录游戏、资源与日常分享</p><div class="search-box"><form action="./index.html" method="GET" onsubmit="return checkSearch()" style="display:flex;gap:10px;margin:0"><input type="text" id="search-input" name="q" placeholder="搜索站点内容..." required><button type="submit">搜索</button></form></div><p id="pro"></p></div><div class="post-list"><a href="./games.html" class="post-card"><h2>🎮 游戏项目</h2><p>点击查看我制作或收集的各类游戏项目。</p></a><a href="./notices.html" class="post-card"><h2>📢 公告栏</h2><p>站点的最新动态与重要通知。</p></a><a href="./board.html" class="post-card"><h2>💬 留言板</h2><p>留下你的足迹，和大家一起交流。</p></a><a href="./suggest.html" class="post-card"><h2>📬 意见箱</h2><p>对站点有任何建议或反馈，请在这里告诉我。</p></a><a href="./explorer.html" class="post-card"><h2>📁 文件资源站</h2><p>浏览并下载公开的 CDN 资源文件。</p></a><a href="javascript:void(0)" onclick="alert('聊天室正在建设中，敬请期待！')" class="post-card"><h2>🗣️ 聊天室 (未做)</h2><p>一个供大家实时交流的地方，正在开发中。</p></a><a href="javascript:void(0)" onclick="alert('汉字大战正在开发中！')" class="post-card"><h2>🈶 汉字大战 (未做)</h2><p>基于汉字的趣味对战游戏，敬请期待。</p></a></div></main><footer>作者：CyberTrainerX &copy; 2024</footer><script>window.onload=function(){const e=new URLSearchParams(window.location.search).get("q");if(e)document.getElementById("pro").innerText=`搜索还未完成！您搜索的关键词是：${e}`};function checkSearch(){const e=document.getElementById("search-input").value.trim();if(!e)return alert("请输入搜索内容！"),!1}</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CyberTrainerX 博客</title>
+<style>
+:root{--blue:#0b63ce;--blue-dark:#084a99;--bg:#eef4fc;--card:#fff;--text:#1b2a41;--muted:#5a6b85;--border:#d7e3f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--text);background:#eef4fc;background-size:cover;background-attachment:fixed}
+.layout{display:flex;min-height:100vh}
+.sidebar{
+  width:220px;background:linear-gradient(180deg,#0b63ce,#084a99);color:#fff;
+  padding:24px 0;position:sticky;top:0;height:100vh;
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);
+  border-right:4px solid #063a78;
+}
+.sidebar h2{padding:0 20px;margin:0 0 20px;font-size:18px;letter-spacing:1px}
+.sidebar a{
+  display:block;padding:11px 20px;color:#dbeafe;text-decoration:none;font-size:14px;
+  border-left:4px solid transparent;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%);
+}
+.sidebar a.active,.sidebar a:hover{background:rgba(0,0,0,.18);border-left-color:#fff;color:#fff}
+.main{flex:1;padding:30px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:760px}
+.card{background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:4px;padding:24px;margin-bottom:20px;box-shadow:0 4px 14px rgba(11,99,206,.08)}
+h1{margin:0 0 8px;color:var(--blue-dark)}
+.search-row{display:flex;gap:10px;margin-top:14px}
+.search-row input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:4px;outline:none}
+.search-row input:focus{border-color:var(--blue)}
+.search-row button{padding:10px 18px;background:var(--blue);color:#fff;border:none;border-radius:4px;cursor:pointer}
+#pro{color:#c0392b;margin-top:10px;white-space:pre-wrap;font-weight:600}
+.entry{display:block;padding:14px 0;border-bottom:1px dashed var(--border);text-decoration:none;color:inherit}
+.entry:last-child{border-bottom:none}
+.entry b{color:var(--blue)}
+.entry span{display:block;color:var(--muted);font-size:13px}
+footer{text-align:center;color:#6d83a3;font-size:12px;padding:20px 0}
+@media(max-width:700px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;clip-path:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>CyberTrainerX</h2>
+    <a href="./index.html" class="active">首页</a>
+    <a href="./games.html">游戏项目</a>
+    <a href="./notices.html">公告栏</a>
+    <a href="./board.html">留言板</a>
+    <a href="./suggest.html">意见箱</a>
+    <a href="./files.html">文件下载站</a>
+    <a href="javascript:void(0)" onclick="alert('聊天室正在建设中，敬请期待！')">聊天室</a>
+  </aside>
+  <main class="main">
+    <div class="wrap">
+      <div class="card">
+        <h1>欢迎来到 CyberTrainerX 博客</h1>
+        <p style="color:var(--muted)">记录游戏、资源与日常分享。</p>
+        <div class="search-row">
+          <form action="./index.html" method="GET" onsubmit="return checkSearch()" style="display:flex;gap:10px;flex:1">
+            <input type="text" id="search-input" name="q" placeholder="搜索站点内容..." required>
+            <button type="submit">搜索</button>
+          </form>
+        </div>
+        <p id="pro"></p>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">最新公告</h2>
+        <div id="notice-preview" style="color:var(--muted)">加载中...</div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0">站点导航</h2>
+        <a class="entry" href="./games.html"><b>🎮 游戏项目</b><span>杨承谕.exe、所有老师很生气、巴迪的惩罚、汉字大战</span></a>
+        <a class="entry" href="./files.html"><b>📁 文件下载站</b><span>CDN_files / 蓝奏云 / Releases / 111盘</span></a>
+        <a class="entry" href="./board.html"><b>💬 留言板</b><span>留下你的足迹</span></a>
+        <a class="entry" href="./suggest.html"><b>📬 意见箱</b><span>提交建议与附件</span></a>
+      </div>
+
+      <footer>作者：CyberTrainerX &copy; 2024</footer>
+    </div>
+  </main>
+</div>
+
+<script>
+const API = "https://cybertrainerx-api.cybertrainerx.workers.dev";
+const CITY_IMGS = [
+  "https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1600&q=60",
+  "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=60",
+  "https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1600&q=60",
+  "https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?auto=format&fit=crop&w=1600&q=60",
+  "https://images.unsplash.com/photo-1514565131-fce0801e5785?auto=format&fit=crop&w=1600&q=60"
+];
+(function setBg(){
+  const pick = CITY_IMGS[Math.floor(Math.random()*CITY_IMGS.length)];
+  document.body.style.backgroundImage = `linear-gradient(rgba(11,99,206,.18),rgba(11,99,206,.18)),url("${pick}")`;
+})();
+
+window.onload = async function(){
+  const q = new URLSearchParams(location.search).get("q");
+  if(q) document.getElementById("pro").textContent = `搜索还未完成！\n您搜索的关键词是：${q}`;
+  try{
+    const list = await (await fetch(`${API}/?action=list_notices`)).json();
+    const box = document.getElementById("notice-preview");
+    if(!Array.isArray(list) || !list.length){ box.textContent = "暂无公告"; return; }
+    box.textContent = list[0].title + "：" + String(list[0].content).slice(0,120);
+  }catch(e){
+    document.getElementById("notice-preview").textContent = "公告加载失败";
+  }
+};
+function checkSearch(){
+  const v = document.getElementById("search-input").value.trim();
+  if(!v){ alert("请输入搜索内容！"); return false; }
+  return true;
+}
+</script>
+</body>
+</html>
