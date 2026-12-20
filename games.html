@@ -1,1 +1,49 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>游戏项目 - CyberTrainerX</title><style>:root{--primary:#0366d6;--bg:#f6f8fa;--card:#fff;--text:#24292f;--muted:#57606a}body{font-family:sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}header{background:var(--card);border-bottom:1px solid #e1e4e8;padding:15px 20px}nav{max-width:800px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}nav a{text-decoration:none;color:var(--text);margin-left:15px}main{max-width:800px;margin:40px auto;padding:0 20px}.post-card{background:var(--card);border:1px solid #e1e4e8;border-radius:10px;padding:25px;margin-bottom:20px;text-decoration:none;color:inherit;display:block;transition:.2s}.post-card:hover{transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,.1)}.post-card h2{margin:0;color:var(--primary);font-size:1.3em}footer{text-align:center;padding:40px;color:var(--muted)}</style></head><body><header><nav><div style="font-weight:bold;font-size:1.2em">CyberTrainerX</div><div><a href="./index.html">首页</a><a href="./board.html">留言板</a><a href="./suggest.html">意见箱</a></div></nav></header><main><h1 style="text-align:center;margin-bottom:30px">🎮 游戏项目</h1><div class="post-list"><a href="./games/yangchengyu-exe/index.html" class="post-card"><h2>▶ 杨承谕.exe</h2></a><a href="./games/angry-teachers/index.html" class="post-card"><h2>▶ 所有老师很生气</h2></a><a href="./games/baldis-questions/index.html" class="post-card"><h2>▶ 巴迪的惩罚(内容已丢失)</h2></a></div></main><footer>作者：CyberTrainerX &copy; 2024</footer></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>游戏项目 - CyberTrainerX</title>
+<style>
+:root{--blue:#0b63ce;--blue-dark:#084a99;--card:#fff;--text:#1b2a41;--muted:#5a6b85;--border:#d7e3f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;color:var(--text);background:#eef4fc;background-size:cover;background-attachment:fixed}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:linear-gradient(180deg,#0b63ce,#084a99);color:#fff;padding:24px 0;position:sticky;top:0;height:100vh;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);border-right:4px solid #063a78}
+.sidebar h2{padding:0 20px;margin:0 0 20px;font-size:18px}
+.sidebar a{display:block;padding:11px 20px;color:#dbeafe;text-decoration:none;font-size:14px;border-left:4px solid transparent}
+.sidebar a.active,.sidebar a:hover{background:rgba(0,0,0,.18);border-left-color:#fff;color:#fff}
+.main{flex:1;padding:30px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:760px}
+.card{background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:4px;padding:20px;margin-bottom:16px;text-decoration:none;color:inherit;display:block;transition:.2s}
+.card:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(11,99,206,.12)}
+.card h2{margin:0;color:var(--blue-dark);font-size:18px}
+@media(max-width:700px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;clip-path:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>CyberTrainerX</h2>
+    <a href="./index.html">首页</a>
+    <a href="./games.html" class="active">游戏项目</a>
+    <a href="./notices.html">公告栏</a>
+    <a href="./board.html">留言板</a>
+    <a href="./suggest.html">意见箱</a>
+    <a href="./files.html">文件下载站</a>
+  </aside>
+  <main class="main">
+    <div class="wrap">
+      <div class="card"><a href="./games/yangchengyu-exe/index.html" style="text-decoration:none;color:inherit"><h2>▶ 杨承谕.exe</h2></a></div>
+      <div class="card"><a href="./games/angry-teachers/index.html" style="text-decoration:none;color:inherit"><h2>▶ 所有老师很生气</h2></a></div>
+      <div class="card"><a href="./games/baldis-questions/index.html" style="text-decoration:none;color:inherit"><h2>▶ 巴迪的惩罚</h2></a></div>
+      <div class="card"><a href="javascript:void(0)" onclick="alert('汉字大战正在开发中！')" style="text-decoration:none;color:inherit"><h2>🈶 汉字大战 (未做)</h2></a></div>
+    </div>
+  </main>
+</div>
+<script>
+const CITY_IMGS=["https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1600&q=60"];
+document.body.style.backgroundImage=`linear-gradient(rgba(11,99,206,.18),rgba(11,99,206,.18)),url("${CITY_IMGS[Math.floor(Math.random()*CITY_IMGS.length)]}")`;
+</script>
+</body>
+</html>
