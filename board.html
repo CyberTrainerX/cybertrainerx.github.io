@@ -1,1 +1,155 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>留言板 - CyberTrainerX</title><style>:root{--primary:#0366d6;--bg:#f6f8fa;--card:#fff;--text:#24292f;--muted:#57606a}body{font-family:sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}header{background:var(--card);border-bottom:1px solid #e1e4e8;padding:15px 20px}nav{max-width:800px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}nav a{text-decoration:none;color:var(--text);margin-left:15px}main{max-width:800px;margin:40px auto;padding:0 20px}.card{background:var(--card);border:1px solid #e1e4e8;border-radius:10px;padding:25px;margin-bottom:25px}.form-group input,.form-group textarea{width:100%;padding:12px;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;font-family:inherit;margin-bottom:15px;outline:none}.form-group input:focus,.form-group textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(3,102,214,.1)}button.btn{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:1em;cursor:pointer;font-weight:bold}button.btn:hover{background:#0056b3}button.btn:disabled{background:#ccc}#msg{margin-top:15px;font-weight:bold;text-align:center}.message-card{border-bottom:1px dashed #e1e4e8;padding:15px 0}.message-card:last-child{border-bottom:none;padding-bottom:0}.message-header{display:flex;justify-content:space-between;font-size:.9em;color:var(--muted);margin-bottom:10px}.message-name{font-weight:bold;color:var(--primary)}.message-content{white-space:pre-wrap}.list-header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e1e4e8;padding-bottom:10px;margin-bottom:15px}#cache-tips{font-size:.8em;color:#999}footer{text-align:center;padding:40px;color:var(--muted)}</style></head><body><header><nav><div style="font-weight:bold;font-size:1.2em">CyberTrainerX</div><div><a href="./index.html">首页</a><a href="./board.html" style="color:var(--primary);font-weight:bold">留言板</a><a href="./suggest.html">意见箱</a></div></nav></header><main><div class="card"><h2 style="margin-top:0">发表留言</h2><div class="form-group"><input type="text" id="name" placeholder="你的昵称 (必填)" maxlength="20"><textarea id="content" rows="3" placeholder="留下你想说的话... (必填)" maxlength="500"></textarea></div><button id="submit-btn" class="btn" onclick="submitMessage()">发送留言</button><div id="msg"></div></div><div class="card"><div class="list-header"><h2 style="margin:0">最新留言</h2><span id="cache-tips"></span></div><div id="message-list"><p style="text-align:center;color:#666;">正在加载留言...</p></div></div></main><footer>作者：CyberTrainerX &copy; 2024</footer><script>const t1="github_pat_11CA2SW",t2="7A00dBqtIaD3Jnt_f12GdXm",t3="MHTgT0qc53IBeSDMQPGdbBQk0Q",t4="ROOXU2VcwTCJVCT3FD5n6c4ss9",GITHUB_TOKEN=t1+t2+t3+t4,REPO_OWNER="CyberTrainerX",REPO_NAME="database1",CACHE_KEY="board_cache_v1",CACHE_TTL=6e4;window.onload=function(){loadMessages()};function escapeHTML(str){return String(str).replace(/[&<>'"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[e]))}async function submitMessage(){const e=document.getElementById("name").value.trim(),t=document.getElementById("content").value.trim(),n=document.getElementById("msg"),o=document.getElementById("submit-btn");if(!e||!t)return n.innerText="昵称和内容不能为空！",void(n.style.color="red");const a=escapeHTML(e),s=escapeHTML(t),l=new Date,r=l.getFullYear().toString()+String(l.getMonth()+1).padStart(2,"0")+String(l.getDate()).padStart(2,"0"),c=`${r}/${a}_${Date.now()}.txt`,d=`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${c}`,i=btoa(unescape(encodeURIComponent(s)));n.innerText="正在发送留言...",n.style.color="blue",o.disabled=!0,o.innerText="发送中...";try{const e=await fetch(d,{method:"PUT",headers:{Authorization:`token ${GITHUB_TOKEN}`,"Content-Type":"application/json",Accept:"application/vnd.github.v3+json"},body:JSON.stringify({message:`New message from ${a}`,content:i})});if(e.ok)n.innerText="✅ 留言成功！",n.style.color="green",document.getElementById("content").value="",sessionStorage.removeItem(CACHE_KEY),loadMessages();else{const t=await e.json();n.innerText="❌ 发送失败："+(t.message||"未知错误"),n.style.color="red"}}catch(e){n.innerText="❌ 网络错误，发送失败！",n.style.color="red"}finally{o.disabled=!1,o.innerText="发送留言"}}async function loadMessages(){const e=document.getElementById("message-list"),t=document.getElementById("cache-tips"),n=sessionStorage.getItem(CACHE_KEY);if(n)try{const e=JSON.parse(n),o=Date.now();if(o-e.timestamp<CACHE_TTL)return renderMessages(e.data),void(t.innerText=`(缓存, ${Math.ceil((CACHE_TTL-(o-e.timestamp))/1e3)}s后过期)`)}catch(e){console.error("缓存解析失败",e)}e.innerHTML='<p style="text-align:center;color:#666;">正在拉取最新留言...</p>',t.innerText="";try{const n=await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/`,{headers:{Authorization:`token ${GITHUB_TOKEN}`}});if(404===n.status)return void(e.innerHTML='<p style="text-align:center;color:#666;">还没有留言，快来抢沙发吧！</p>');const o=await n.json(),a=o.filter(e=>"dir"===e.type&&8===e.name.length);if(a.sort((e,t)=>t.name.localeCompare(e.name)),0===a.length)return void(e.innerHTML='<p style="text-align:center;color:#666;">还没有留言。</p>');const s=a.slice(0,3);let l=[];for(let e of s){const t=await fetch(e.url,{headers:{Authorization:`token ${GITHUB_TOKEN}`}});(await t.json()).forEach(e=>{e.name.endsWith(".txt")&&l.push(e)})}if(0===l.length)return void(e.innerHTML='<p style="text-align:center;color:#666;">还没有留言。</p>');l.sort((e,t)=>{const n=parseInt(e.name.split("_").pop().replace(".txt",""))||0;return(parseInt(t.name.split("_").pop().replace(".txt",""))||0)-n});const r=l.slice(0,30);let c=[];for(let e of r){const t=await fetch(e.download_url),n=await t.text(),o=e.name.split("_"),a=o.pop().replace(".txt",""),s=o.join("_"),l=new Date(parseInt(a));c.push({name:s,time:l.toLocaleString("zh-CN"),content:n})}sessionStorage.setItem(CACHE_KEY,JSON.stringify({timestamp:Date.now(),data:c})),renderMessages(c),t.innerText="(刚刚更新)"}catch(t){e.innerHTML=`<p style="color:red;text-align:center;">加载失败: ${t.message}</p>`}}function renderMessages(e){const t=document.getElementById("message-list");if(0===e.length)return void(t.innerHTML='<p style="text-align:center;color:#666;">暂无留言。</p>');let n="";e.forEach(e=>{n+=`<div class="message-card"><div class="message-header"><span class="message-name">${escapeHTML(e.name)}</span><span>${escapeHTML(e.time)}</span></div><div class="message-content">${escapeHTML(e.content)}</div></div>`}),t.innerHTML=n}</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>留言板 - CyberTrainerX</title>
+<style>
+:root{--blue:#0b63ce;--blue-dark:#084a99;--card:#fff;--text:#1b2a41;--muted:#5a6b85;--border:#d7e3f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;color:var(--text);background:#eef4fc;background-size:cover;background-attachment:fixed}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:linear-gradient(180deg,#0b63ce,#084a99);color:#fff;padding:24px 0;position:sticky;top:0;height:100vh;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);border-right:4px solid #063a78}
+.sidebar h2{padding:0 20px;margin:0 0 20px;font-size:18px}
+.sidebar a{display:block;padding:11px 20px;color:#dbeafe;text-decoration:none;font-size:14px;border-left:4px solid transparent}
+.sidebar a.active,.sidebar a:hover{background:rgba(0,0,0,.18);border-left-color:#fff;color:#fff}
+.main{flex:1;padding:30px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:760px}
+.card{background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:4px;padding:22px;margin-bottom:18px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:4px;margin-bottom:10px;outline:none;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--blue)}
+button.btn{width:100%;padding:11px;background:var(--blue);color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:600}
+button.btn:disabled{background:#9db9dd}
+#msg{text-align:center;font-weight:600;margin-top:10px}
+.list-head{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--border);padding-bottom:8px;margin-bottom:12px}
+.msg-item{border-bottom:1px dashed var(--border);padding:12px 0}
+.msg-item:last-child{border-bottom:none}
+.msg-head{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:6px}
+.msg-name{color:var(--blue);font-weight:700}
+.msg-body{white-space:pre-wrap;word-break:break-word}
+@media(max-width:700px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;clip-path:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>CyberTrainerX</h2>
+    <a href="./index.html">首页</a>
+    <a href="./games.html">游戏项目</a>
+    <a href="./notices.html">公告栏</a>
+    <a href="./board.html" class="active">留言板</a>
+    <a href="./suggest.html">意见箱</a>
+    <a href="./files.html">文件下载站</a>
+  </aside>
+  <main class="main">
+    <div class="wrap">
+      <div class="card">
+        <h2 style="margin-top:0">发表留言</h2>
+        <input id="name" maxlength="20" placeholder="你的昵称 (必填，限20字)">
+        <textarea id="content" rows="3" maxlength="100" placeholder="留下你想说的话... (限100字以内)"></textarea>
+        <button id="submit-btn" class="btn" onclick="submitMessage()">发送留言</button>
+        <div id="msg"></div>
+      </div>
+      <div class="card">
+        <div class="list-head">
+          <h2 style="margin:0">最新留言</h2>
+          <span id="cache-tips" style="font-size:12px;color:#8ea3c0"></span>
+        </div>
+        <div id="message-list">正在加载留言...</div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const API="https://cybertrainerx-api.cybertrainerx.workers.dev";
+const CACHE_KEY="board_d1_cache_v1", CACHE_TTL=60000;
+const BAD_WORDS=["傻逼","煞笔","操你","草泥马","fuck","shit","色情","赌博","毒品","代开发票","加微信"];
+const ATTACK_RE=/<script|<\/script|javascript:|on\w+\s*=|eval\s*\(|document\.cookie|<iframe|<svg|<img|<object|<embed/i;
+
+const CITY_IMGS=["https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=60"];
+document.body.style.backgroundImage=`linear-gradient(rgba(11,99,206,.18),rgba(11,99,206,.18)),url("${CITY_IMGS[Math.floor(Math.random()*CITY_IMGS.length)]}")`;
+
+function mask(str){
+  let s=String(str);
+  BAD_WORDS.forEach(w=>{ s=s.replace(new RegExp(w,"gi"), m=>"*".repeat(m.length)); });
+  return s;
+}
+window.onload=loadMessages;
+
+async function submitMessage(){
+  const name=document.getElementById("name").value.trim();
+  const content=document.getElementById("content").value.trim();
+  const msg=document.getElementById("msg");
+  const btn=document.getElementById("submit-btn");
+  if(!name||!content){ msg.textContent="昵称和内容不能为空！"; msg.style.color="#c0392b"; return; }
+  if(content.length>100){ msg.textContent="留言不能超过100字！"; msg.style.color="#c0392b"; return; }
+  if(ATTACK_RE.test(name+content)){ msg.textContent="❌ 检测到攻击注入，已拒绝发送！"; msg.style.color="#c0392b"; return; }
+  const safeName=mask(name), safeContent=mask(content);
+  msg.textContent="正在发送..."; msg.style.color="#0b63ce"; btn.disabled=true;
+  try{
+    const r=await fetch(`${API}/?action=add_message`,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:safeName,content:safeContent})
+    });
+    if(r.ok){
+      msg.textContent="✅ 留言成功！"; msg.style.color="#1e8449";
+      document.getElementById("content").value="";
+      sessionStorage.removeItem(CACHE_KEY);
+      loadMessages();
+    }else{
+      const d=await r.json().catch(()=>({}));
+      msg.textContent="❌ 发送失败："+(d.error||"未知错误"); msg.style.color="#c0392b";
+    }
+  }catch(e){ msg.textContent="❌ 网络错误，发送失败！"; msg.style.color="#c0392b"; }
+  finally{ btn.disabled=false; }
+}
+
+async function loadMessages(){
+  const box=document.getElementById("message-list");
+  const tips=document.getElementById("cache-tips");
+  const cached=sessionStorage.getItem(CACHE_KEY);
+  if(cached){
+    try{
+      const c=JSON.parse(cached);
+      if(Date.now()-c.ts<CACHE_TTL){
+        render(c.data);
+        tips.textContent=`(缓存, ${Math.ceil((CACHE_TTL-(Date.now()-c.ts))/1000)}s后过期)`;
+        return;
+      }
+    }catch(e){}
+  }
+  box.textContent="正在拉取最新留言...";
+  tips.textContent="";
+  try{
+    const list=await (await fetch(`${API}/?action=list_messages`)).json();
+    const data=(Array.isArray(list)?list:[]).map(m=>({
+      name:mask(m.name),
+      content:mask(m.content),
+      time:new Date(m.created_at).toLocaleString("zh-CN")
+    }));
+    sessionStorage.setItem(CACHE_KEY,JSON.stringify({ts:Date.now(),data}));
+    render(data);
+    tips.textContent="(刚刚更新)";
+  }catch(e){
+    box.textContent="加载留言失败："+e.message;
+  }
+}
+
+function render(data){
+  const box=document.getElementById("message-list");
+  box.innerHTML="";
+  if(!data.length){ box.textContent="暂无留言。"; return; }
+  data.forEach(m=>{
+    const item=document.createElement("div"); item.className="msg-item";
+    const head=document.createElement("div"); head.className="msg-head";
+    const n=document.createElement("span"); n.className="msg-name"; n.textContent=m.name;
+    const t=document.createElement("span"); t.textContent=m.time;
+    head.append(n,t);
+    const body=document.createElement("div"); body.className="msg-body"; body.textContent=m.content;
+    item.append(head,body);
+    box.appendChild(item);
+  });
+}
+</script>
+</body>
+</html>
