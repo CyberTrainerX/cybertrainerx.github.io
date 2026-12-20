@@ -1,1 +1,179 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>意见箱 - CyberTrainerX</title><style>:root{--primary:#0366d6;--bg:#f6f8fa;--card:#fff;--text:#24292f;--muted:#57606a}body{font-family:sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}header{background:var(--card);border-bottom:1px solid #e1e4e8;padding:15px 20px}nav{max-width:800px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}nav a{text-decoration:none;color:var(--text);margin-left:15px}main{max-width:800px;margin:40px auto;padding:0 20px}.card{background:var(--card);border:1px solid #e1e4e8;border-radius:10px;padding:25px;margin-bottom:25px}.form-area textarea{width:100%;height:150px;padding:12px;box-sizing:border-box;border:1px solid #ccc;border-radius:8px;font-family:inherit;margin-bottom:15px;outline:none}.form-area textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(3,102,214,.1)}button.btn{width:100%;padding:12px;background:#28a745;color:#fff;border:none;border-radius:8px;font-size:1em;cursor:pointer;font-weight:bold}button.btn:hover{background:#218838}button.btn:disabled{background:#ccc}#status{margin-top:15px;font-weight:bold;text-align:center}.view-area{display:none}.sug-item{border-bottom:1px dashed #e1e4e8;padding:15px 0}.sug-item:last-child{border-bottom:none;padding-bottom:0}.sug-time{font-size:.8em;color:var(--muted);display:block;margin-top:10px;text-align:right}.nav-links{display:flex;justify-content:space-between;margin-top:20px;font-size:.9em}.nav-links a{color:var(--primary);text-decoration:none}#cache-tips{text-align:right;font-size:.8em;color:#999;margin-bottom:10px}footer{text-align:center;padding:40px;color:var(--muted)}</style></head><body><header><nav><div style="font-weight:bold;font-size:1.2em">CyberTrainerX</div><div><a href="./index.html">首页</a><a href="./board.html">留言板</a><a href="./suggest.html" style="color:var(--primary);font-weight:bold">意见箱</a></div></nav></header><main><div id="submit-box" class="form-area card"><h2 style="margin-top:0">提交意见</h2><p style="color:var(--muted);font-size:.9em">写下你的建议，我们将直接存入后台。</p><textarea id="suggest-text" placeholder="请输入您的宝贵意见..." maxlength="1000"></textarea><button id="submit-btn" class="btn" onclick="sendSuggest()">提交意见</button><div id="status"></div><div class="nav-links"><a href="./suggest.html?allsug=true">查看所有意见 &rarr;</a></div></div><div id="view-box" class="view-area card"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #e1e4e8;padding-bottom:10px;margin-bottom:15px"><h2 style="margin:0">所有意见</h2><span id="cache-tips"></span></div><div id="sug-list">正在加载数据...</div><div class="nav-links"><a href="./suggest.html">&larr; 返回提交意见</a></div></div></main><footer>作者：CyberTrainerX &copy; 2024</footer><script>const t1="github_pat_11CA2SW",t2="7A00dBqtIaD3Jnt_f12GdXm",t3="MHTgT0qc53IBeSDMQPGdbBQk0Q",t4="ROOXU2VcwTCJVCT3FD5n6c4ss9",GITHUB_TOKEN=t1+t2+t3+t4,REPO_OWNER="CyberTrainerX",REPO_NAME="database1",FOLDER="suggestions",CACHE_KEY="suggest_cache_v1",CACHE_TTL=6e4,urlParams=new URLSearchParams(window.location.search);function escapeHTML(str){return String(str).replace(/[&<>'"]/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[e]))}if("true"===urlParams.get("allsug")||"#allsug"===window.location.hash){document.getElementById("submit-box").style.display="none";document.getElementById("view-box").style.display="block";loadSuggestions()}async function sendSuggest(){const e=document.getElementById("suggest-text").value.trim(),t=document.getElementById("status"),n=document.getElementById("submit-btn");if(!e)return t.innerText="意见内容不能为空！",void(t.style.color="red");const o=escapeHTML(e),a=`${FOLDER}/sug_${Date.now()}.txt`,s=`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${a}`,l=btoa(unescape(encodeURIComponent(o)));t.innerText="正在发送...",t.style.color="blue",n.disabled=!0;try{const e=await fetch(s,{method:"PUT",headers:{Authorization:`token ${GITHUB_TOKEN}`,"Content-Type":"application/json",Accept:"application/vnd.github.v3+json"},body:JSON.stringify({message:"New suggestion",content:l})});if(e.ok)t.innerText="✅ 意见已成功传达！",t.style.color="green",document.getElementById("suggest-text").value="",sessionStorage.removeItem(CACHE_KEY);else{const n=await e.json();t.innerText="❌ 发送失败："+n.message,t.style.color="red"}}catch(e){t.innerText="❌ 网络错误。",t.style.color="red"}finally{n.disabled=!1}}async function loadSuggestions(){const e=document.getElementById("sug-list"),t=document.getElementById("cache-tips"),n=sessionStorage.getItem(CACHE_KEY);if(n)try{const e=JSON.parse(n),o=Date.now();if(o-e.timestamp<CACHE_TTL)return renderSuggestions(e.data),void(t.innerText=`(缓存, ${Math.ceil((CACHE_TTL-(o-e.timestamp))/1e3)}s后过期)`)}catch(e){console.error("缓存解析失败",e)}e.innerHTML='<p style="text-align:center;color:#666;">正在读取最新内容...</p>',t.innerText="";try{const n=await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${FOLDER}`,{headers:{Authorization:`token ${GITHUB_TOKEN}`}});if(404===n.status)return void(e.innerHTML='<p style="text-align:center;color:#666;">还没有任何意见记录。</p>');if(!n.ok)throw new Error("API 请求失败");const o=await n.json();if(0===o.length)return void(e.innerHTML='<p style="text-align:center;color:#666;">还没有任何意见记录。</p>');o.sort((e,t)=>t.name.localeCompare(e.name));const a=o.slice(0,50);let s=[];for(let e of a){const t=await fetch(e.download_url),n=await t.text(),o=e.name.replace("sug_","").replace(".txt",""),a=new Date(parseInt(o));s.push({time:a.toLocaleString("zh-CN"),content:n})}sessionStorage.setItem(CACHE_KEY,JSON.stringify({timestamp:Date.now(),data:s})),renderSuggestions(s),t.innerText="(刚刚更新)"}catch(t){e.innerHTML=`<p style="color:red;text-align:center;">加载失败: ${t.message}</p>`}}function renderSuggestions(e){const t=document.getElementById("sug-list");if(0===e.length)return void(t.innerHTML='<p style="text-align:center;color:#666;">暂无意见。</p>');let n="";e.forEach(e=>{n+=`<div class="sug-item"><div>${escapeHTML(e.content)}</div><span class="sug-time">提交于: ${escapeHTML(e.time)}</span></div>`}),t.innerHTML=n}</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>意见箱 - CyberTrainerX</title>
+<style>
+:root{--blue:#0b63ce;--blue-dark:#084a99;--card:#fff;--text:#1b2a41;--muted:#5a6b85;--border:#d7e3f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;color:var(--text);background:#eef4fc;background-size:cover;background-attachment:fixed}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:linear-gradient(180deg,#0b63ce,#084a99);color:#fff;padding:24px 0;position:sticky;top:0;height:100vh;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);border-right:4px solid #063a78}
+.sidebar h2{padding:0 20px;margin:0 0 20px;font-size:18px}
+.sidebar a{display:block;padding:11px 20px;color:#dbeafe;text-decoration:none;font-size:14px;border-left:4px solid transparent}
+.sidebar a.active,.sidebar a:hover{background:rgba(0,0,0,.18);border-left-color:#fff;color:#fff}
+.main{flex:1;padding:30px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:760px}
+.card{background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:4px;padding:22px;margin-bottom:18px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:4px;margin-bottom:10px;outline:none;font-family:inherit}
+textarea{height:130px;resize:vertical}
+button.btn{width:100%;padding:11px;background:#1e8449;color:#fff;border:none;border-radius:4px;cursor:pointer;font-weight:600}
+button.btn:disabled{background:#a9cfb7}
+.sug-item{border-bottom:1px dashed var(--border);padding:14px 0}
+.sug-item:last-child{border-bottom:none}
+.sug-title{font-weight:700;color:var(--blue-dark)}
+.sug-meta{font-size:12px;color:var(--muted);margin:4px 0}
+.sug-content{white-space:pre-wrap;word-break:break-word}
+.attachments{margin-top:8px;font-size:13px}
+.attachments a{display:inline-block;margin-right:10px;color:var(--blue);text-decoration:none}
+.attachments a:hover{text-decoration:underline}
+.nav-links{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
+.nav-links a{color:var(--blue);text-decoration:none}
+.view-area{display:none}
+@media(max-width:700px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;clip-path:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>CyberTrainerX</h2>
+    <a href="./index.html">首页</a>
+    <a href="./games.html">游戏项目</a>
+    <a href="./notices.html">公告栏</a>
+    <a href="./board.html">留言板</a>
+    <a href="./suggest.html" class="active">意见箱</a>
+    <a href="./files.html">文件下载站</a>
+  </aside>
+  <main class="main">
+    <div class="wrap">
+      <div id="submit-box" class="card">
+        <h2 style="margin-top:0">提交意见</h2>
+        <input id="name" maxlength="20" placeholder="发表人昵称 (必填，<20字)">
+        <input id="contact" maxlength="20" placeholder="联系框 (必填，<20字)">
+        <input id="title" maxlength="20" placeholder="标题框 (必填，<20字)">
+        <textarea id="suggest-text" maxlength="500" placeholder="请输入您的宝贵意见... (限500字)"></textarea>
+        <label style="font-size:13px;color:#5a6b85">上传图片/附件 (最多5个，单个<2MB)：</label>
+        <input type="file" id="files" multiple style="margin-top:6px">
+        <button id="submit-btn" class="btn" onclick="sendSuggest()" style="margin-top:10px">提交意见</button>
+        <div id="status" style="margin-top:10px;text-align:center;font-weight:600"></div>
+        <div class="nav-links">
+          <a href="./suggest.html?allsug=true">查看所有意见 →</a>
+          <a href="./index.html">← 返回主页</a>
+        </div>
+      </div>
+
+      <div id="view-box" class="card view-area">
+        <h2 style="margin-top:0">所有意见</h2>
+        <div id="sug-list">正在加载...</div>
+        <div class="nav-links">
+          <a href="./suggest.html">← 返回提交意见</a>
+          <a href="./index.html">返回主页</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const API="https://cybertrainerx-api.cybertrainerx.workers.dev";
+const ATTACK_RE=/<script|<\/script|javascript:|on\w+\s*=|eval\s*\(|<iframe|<svg|<img|<object/i;
+const CITY_IMGS=["https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1519501025264-65ba15a82390?auto=format&fit=crop&w=1600&q=60"];
+document.body.style.backgroundImage=`linear-gradient(rgba(11,99,206,.18),rgba(11,99,206,.18)),url("${CITY_IMGS[Math.floor(Math.random()*CITY_IMGS.length)]}")`;
+
+function fileToBase64(file){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();
+    r.onload=()=>resolve(r.result);
+    r.onerror=reject;
+    r.readAsDataURL(file);
+  });
+}
+const urlParams=new URLSearchParams(location.search);
+if(urlParams.get("allsug")==="true" || location.hash==="#allsug"){
+  document.getElementById("submit-box").style.display="none";
+  document.getElementById("view-box").style.display="block";
+  loadSuggestions();
+}
+
+async function sendSuggest(){
+  const name=document.getElementById("name").value.trim();
+  const contact=document.getElementById("contact").value.trim();
+  const title=document.getElementById("title").value.trim();
+  const content=document.getElementById("suggest-text").value.trim();
+  const fileInput=document.getElementById("files").files;
+  const status=document.getElementById("status");
+  const btn=document.getElementById("submit-btn");
+
+  if(!name||!contact||!title||!content){ status.textContent="请填写完整（含发表人、联系框、标题框、意见）"; status.style.color="#c0392b"; return; }
+  if(name.length>20||contact.length>20||title.length>20||content.length>500){ status.textContent="字数超出限制！"; status.style.color="#c0392b"; return; }
+  if(fileInput.length>5){ status.textContent="附件最多5个！"; status.style.color="#c0392b"; return; }
+  for(const f of fileInput){
+    if(f.size>2*1024*1024){ status.textContent=`文件 ${f.name} 超过2MB！`; status.style.color="#c0392b"; return; }
+  }
+  if(ATTACK_RE.test(name+contact+title+content)){ status.textContent="❌ 检测到攻击注入，已拒绝发送！"; status.style.color="#c0392b"; return; }
+
+  status.textContent="正在提交意见..."; status.style.color="#0b63ce"; btn.disabled=true;
+  try{
+    const r=await fetch(`${API}/?action=add_suggestion`,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name,contact,title,content})
+    });
+    const d=await r.json();
+    if(!r.ok||!d.id) throw new Error(d.error||"提交失败");
+    const sid=d.id;
+
+    for(const f of fileInput){
+      status.textContent=`正在上传附件：${f.name} ...`;
+      const b64=await fileToBase64(f);
+      const ar=await fetch(`${API}/?action=add_attachment`,{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({suggestionId:sid,name:f.name,mime:f.type,base64:b64})
+      });
+      const ad=await ar.json();
+      if(!ar.ok) throw new Error(ad.error||"附件上传失败");
+    }
+
+    status.textContent="✅ 意见与附件已成功提交！"; status.style.color="#1e8449";
+    document.getElementById("suggest-text").value="";
+    document.getElementById("files").value="";
+    ["name","contact","title"].forEach(id=>document.getElementById(id).value="");
+  }catch(e){
+    status.textContent="❌ "+e.message; status.style.color="#c0392b";
+  }finally{
+    btn.disabled=false;
+  }
+}
+
+async function loadSuggestions(){
+  const box=document.getElementById("sug-list");
+  box.textContent="正在读取最新意见...";
+  try{
+    const list=await (await fetch(`${API}/?action=list_suggestions`)).json();
+    if(!Array.isArray(list)||!list.length){ box.textContent="暂无意见。"; return; }
+    box.innerHTML="";
+    for(const s of list){
+      const atts=await (await fetch(`${API}/?action=list_attachments&suggestion_id=${s.id}`)).json();
+      const item=document.createElement("div"); item.className="sug-item";
+      const h=document.createElement("div"); h.className="sug-title"; h.textContent=s.title;
+      const meta=document.createElement("div"); meta.className="sug-meta";
+      meta.textContent=`${s.name} | 联系：${s.contact} | ${new Date(s.created_at).toLocaleString("zh-CN")}`;
+      const c=document.createElement("div"); c.className="sug-content"; c.textContent=s.content;
+      item.append(h,meta,c);
+      if(Array.isArray(atts)&&atts.length){
+        const attBox=document.createElement("div"); attBox.className="attachments"; attBox.textContent="附件：";
+        atts.forEach(a=>{
+          const link=document.createElement("a");
+          link.href=`${API}/?action=get_attachment&id=${a.id}`;
+          link.textContent=a.name;
+          link.target="_blank";
+          attBox.appendChild(link);
+        });
+        item.appendChild(attBox);
+      }
+      box.appendChild(item);
+    }
+  }catch(e){ box.textContent="加载失败："+e.message; }
+}
+</script>
+</body>
+</html>
