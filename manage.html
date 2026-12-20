@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文件管理站 - CyberTrainerX</title>
+<style>
+:root{--blue:#0b63ce;--blue-dark:#084a99;--card:#fff;--text:#1b2a41;--muted:#5a6b85;--border:#d7e3f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;color:var(--text);background:#eef4fc;background-size:cover;background-attachment:fixed}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;background:linear-gradient(180deg,#0b63ce,#084a99);color:#fff;padding:20px 0;position:sticky;top:0;height:100vh;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);border-right:4px solid #063a78;overflow:auto}
+.sidebar h2{padding:0 18px;margin:0 0 14px;font-size:17px}
+.group-title{padding:10px 18px 4px;font-size:12px;color:#bfdbfe;letter-spacing:1px}
+.sidebar a{display:block;padding:10px 18px;color:#dbeafe;text-decoration:none;font-size:14px;border-left:4px solid transparent;cursor:pointer}
+.sidebar a.active,.sidebar a:hover{background:rgba(0,0,0,.18);border-left-color:#fff;color:#fff}
+.main{flex:1;padding:26px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:960px}
+.card{background:rgba(255,255,255,.95);border:1px solid var(--border);border-radius:4px;padding:20px;margin-bottom:16px}
+input,textarea,select{width:100%;padding:9px 10px;border:1px solid var(--border);border-radius:4px;margin-bottom:10px;outline:none;font-family:inherit;background:#fff}
+textarea{min-height:120px;resize:vertical}
+button{padding:9px 14px;border:none;border-radius:4px;cursor:pointer;font-weight:600}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-red{background:#c0392b;color:#fff}
+.btn-gray{background:#e6eefb;color:var(--blue-dark)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.file-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef2f8;font-size:14px}
+.file-item:last-child{border-bottom:none}
+.hidden{display:none}
+pre{background:#0b172a;color:#d7e3f4;padding:12px;border-radius:4px;overflow:auto;max-height:380px;white-space:pre-wrap;word-break:break-all}
+.msg{padding:8px;margin-top:8px;font-size:13px;border-radius:4px}
+.msg.ok{background:#e8f6ee;color:#1e8449}
+.msg.err{background:#fdecea;color:#c0392b}
+@media(max-width:700px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;clip-path:none}.main{padding:14px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>文件管理站</h2>
+
+    <div class="group-title">文件区</div>
+    <a class="nav active" data-view="view-cdn">CDN_files</a>
+    <a class="nav" data-view="view-lz">蓝奏云</a>
+    <a class="nav" data-view="view-rls">Releases</a>
+    <a class="nav" data-view="view-111">111盘</a>
+    <a class="nav" data-view="view-others">其他</a>
+
+    <div class="group-title">管理员区</div>
+    <a class="nav" data-view="view-site">本站管理</a>
+    <a class="nav" data-view="view-netdisk">管理员网盘 (D1)</a>
+
+    <div class="group-title">返回</div>
+    <a href="./files.html">← 文件下载站</a>
+    <a href="./index.html">← 博客首页</a>
+  </aside>
+
+  <main class="main">
+    <div class="wrap">
+
+      <!-- 文件区 CDN_files -->
+      <div id="view-cdn" class="view">
+        <div class="card">
+          <h2 style="margin-top:0">CDN_files 线路</h2>
+          <p style="color:var(--muted);font-size:13px">来自 <code>Cybertrainerx/files</code> 仓库 <code>files/</code> 文件夹</p>
+          <div id="cdn-list">加载中...</div>
+        </div>
+      </div>
+
+      <!-- 文件区 蓝奏云 -->
+      <div id="view-lz" class="view hidden">
+        <div class="card">
+          <h2 style="margin-top:0">蓝奏云线路</h2>
+          <div id="lz-list">加载中...</div>
+        </div>
+      </div>
+
+      <!-- 文件区 Releases -->
+      <div id="view-rls" class="view hidden">
+        <div class="card">
+          <h2 style="margin-top:0">Releases 线路</h2>
+          <div id="rls-list">加载中...</div>
+        </div>
+      </div>
+
+      <!-- 文件区 111盘 -->
+      <div id="view-111" class="view hidden">
+        <div class="card">
+          <h2 style="margin-top:0">111盘线路</h2>
+          <div id="p111-list">加载中...</div>
+        </div>
+      </div>
+
+      <!-- 文件区 其他 -->
+      <div id="view-others" class="view hidden">
+        <div class="card">
+          <h2 style="margin-top:0">其他线路</h2>
+          <div id="others-list">加载中...</div>
+        </div>
+      </div>
+
+      <!-- 管理员区：本站管理 -->
+      <div id="view-site" class="view hidden">
+        <div class="card">
+          <h2 style="margin-top:0">本站管理（主站仓库）</h2>
+          <p style="color:var(--muted);font-size:13px">手动输入主站仓库 Token（仅内存，不保存），支持上传/编辑/删除文件，不支持仓库设置。</p>
+          <div class="row">
+            <input id="gh-owner" value="Cybertrainerx" placeholder="Owner" style="flex:1">
+            <input id="gh-repo" value="cybertrainerx.github.io" placeholder="Repo" style="flex:1">
+            <input id="gh-branch" value="main" placeholder="Branch" style="flex:1">
+          </div>
+          <input id="gh-token" type="password" placeholder="GitHub Token">
+          <div class="row">
+            <button class="btn-blue" onclick="siteVerify()">验证并加载</button>
+            <button class="btn-gray" onclick="sitePreview()">只读预览</button>
+          </div>
+          <div id="site-msg"></div>
+          <div id="site-manager" class="hidden" style="margin-top:14px">
+            <div class="row" style="margin-bottom:10px">
+              <input id="site-path" placeholder="文件路径，如 test.html" style="flex:1">
+              <button class="btn-blue" onclick="siteSave()">保存</button>
+              <button class="btn-red" onclick="siteDelete()">删除</button>
+              <input type="file" id="site-upload" multiple onchange="siteUpload(this.files)">
+            </div>
+            <div id="site-files" style="margin-top:10px"></div>
+            <pre id="site-content">点击左侧文件加载内容...</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- 管理员区：管理员网盘 D1 -->
+      <div id="view-netdisk" class="view hidden">
+        <div class="card">
+          <h2 style="margin-top:0">管理员网盘（D1 files_meta）</h2>
+          <p style="color:var(--muted);font-size:13px">管理外部线路元数据（lz / 111 / rls / others），用于文件下载站展示。</p>
+          <select id="nd-source">
+            <option value="lz">蓝奏云 (lz)</option>
+            <option value="111">111盘 (111)</option>
+            <option value="rls">Releases/其他 (rls)</option>
+            <option value="others">其他 (others)</option>
+          </select>
+          <input id="nd-name" placeholder="文件名称">
+          <input id="nd-url" placeholder="分享链接/直链">
+          <input id="nd-code" placeholder="提取码（可选）">
+          <input id="nd-size" placeholder="大小说明（可选）">
+          <div class="row">
+            <button class="btn-blue" onclick="ndAdd()">添加记录</button>
+            <button class="btn-gray" onclick="ndLoad()">刷新列表</button>
+          </div>
+          <div id="nd-msg"></div>
+          <div id="nd-list" style="margin-top:12px"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script>
+const API="https://cybertrainerx-api.cybertrainerx.workers.dev";
+const CITY_IMGS=["https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=60"];
+document.body.style.backgroundImage=`linear-gradient(rgba(11,99,206,.18),rgba(11,99,206,.18)),url("${CITY_IMGS[Math.floor(Math.random()*CITY_IMGS.length)]}")`;
+
+document.querySelectorAll(".nav").forEach(el=>{
+  el.onclick=()=>{
+    document.querySelectorAll(".nav").forEach(x=>x.classList.remove("active"));
+    el.classList.add("active");
+    document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+    const target=document.getElementById(el.dataset.view);
+    if(target) target.classList.remove("hidden");
+    if(el.dataset.view==="view-cdn") loadCdn();
+    if(el.dataset.view==="view-lz") loadMeta("lz","lz-list");
+    if(el.dataset.view==="view-rls") loadRls();
+    if(el.dataset.view==="view-111") loadMeta("111","p111-list");
+    if(el.dataset.view==="view-others") loadDbMeta("others","others-list");
+    if(el.dataset.view==="view-netdisk") ndLoad();
+  };
+});
+
+/* ============ 文件区 ============ */
+async function loadCdn(){
+  const box=document.getElementById("cdn-list"); box.textContent="加载中...";
+  try{
+    const list=await (await fetch(`${API}/?action=files_list_cdn`)).json();
+    box.innerHTML="";
+    if(!list.length){box.textContent="暂无文件";return;}
+    list.forEach(f=>{
+      const row=document.createElement("div"); row.className="file-item";
+      const name=document.createElement("span"); name.textContent=f.name;
+      const a=document.createElement("a"); a.href=f.url; a.target="_blank"; a.textContent="下载";
+      a.className="btn-gray"; a.style.padding="5px 10px"; a.style.borderRadius="4px"; a.style.textDecoration="none";
+      row.append(name,a); box.appendChild(row);
+    });
+  }catch(e){box.textContent="加载失败";}
+}
+async function loadMeta(file,boxId){
+  const box=document.getElementById(boxId); box.textContent="加载中...";
+  const meta=await (await fetch(`${API}/?action=files_meta&file=${file}.json`)).json();
+  const db=await (await fetch(`${API}/?action=files_meta_list&source=${file}`)).json();
+  const list=[...(Array.isArray(meta)?meta:[]),...(Array.isArray(db)?db:[])];
+  box.innerHTML="";
+  if(!list.length){box.textContent="暂无记录";return;}
+  list.forEach(f=>{
+    const row=document.createElement("div"); row.className="file-item";
+    const name=document.createElement("span"); name.textContent=f.name||"未命名";
+    const link=document.createElement("a"); link.href=f.url; link.target="_blank"; link.textContent="打开分享页";
+    link.className="btn-gray"; link.style.padding="5px 10px"; link.style.borderRadius="4px"; link.style.textDecoration="none";
+    row.append(name,link); box.appendChild(row);
+  });
+}
+async function loadRls(){
+  const box=document.getElementById("rls-list"); box.textContent="加载中...";
+  const rels=await (await fetch(`${API}/?action=files_list_releases`)).json();
+  const meta=await (await fetch(`${API}/?action=files_meta&file=rls.json`)).json();
+  const list=[...(Array.isArray(rels)?rels:[]),...(Array.isArray(meta)?meta:[])];
+  box.innerHTML="";
+  if(!list.length){box.textContent="暂无记录";return;}
+  list.forEach(f=>{
+    const row=document.createElement("div"); row.className="file-item";
+    const name=document.createElement("span"); name.textContent=f.name||"未命名";
+    const link=document.createElement("a"); link.href=f.url; link.target="_blank"; link.textContent="下载/打开";
+    link.className="btn-gray"; link.style.padding="5px 10px"; link.style.borderRadius="4px"; link.style.textDecoration="none";
+    row.append(name,link); box.appendChild(row);
+  });
+}
+async function loadDbMeta(source,boxId){
+  const box=document.getElementById(boxId); box.textContent="加载中...";
+  const list=await (await fetch(`${API}/?action=files_meta_list&source=${source}`)).json();
+  box.innerHTML="";
+  if(!list.length){box.textContent="暂无记录";return;}
+  list.forEach(f=>{
+    const row=document.createElement("div"); row.className="file-item";
+    const name=document.createElement("span"); name.textContent=f.name;
+    const link=document.createElement("a"); link.href=f.url; link.target="_blank"; link.textContent="打开";
+    link.className="btn-gray"; link.style.padding="5px 10px"; link.style.borderRadius="4px"; link.style.textDecoration="none";
+    row.append(name,link); box.appendChild(row);
+  });
+}
+
+/* ============ 管理员网盘 D1 ============ */
+async function ndLoad(){
+  const src=document.getElementById("nd-source").value;
+  const list=await (await fetch(`${API}/?action=files_meta_list&source=${src}`)).json();
+  const box=document.getElementById("nd-list"); box.innerHTML="";
+  if(!Array.isArray(list)||!list.length){box.textContent="暂无记录";return;}
+  list.forEach(item=>{
+    const row=document.createElement("div"); row.className="file-item";
+    const left=document.createElement("span");
+    left.textContent=`[${item.source}] ${item.name} — ${item.url} ${item.code?"("+item.code+")":""}`;
+    const del=document.createElement("button"); del.className="btn-red"; del.textContent="删除";
+    del.onclick=async()=>{
+      await fetch(`${API}/?action=files_meta_delete`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});
+      ndLoad();
+    };
+    row.append(left,del); box.appendChild(row);
+  });
+}
+async function ndAdd(){
+  const msg=document.getElementById("nd-msg");
+  const source=document.getElementById("nd-source").value;
+  const name=document.getElementById("nd-name").value.trim();
+  const url=document.getElementById("nd-url").value.trim();
+  const code=document.getElementById("nd-code").value.trim();
+  const size=document.getElementById("nd-size").value.trim();
+  if(!name||!url){ msg.textContent="名称和链接不能为空"; msg.className="msg err"; return; }
+  const r=await fetch(`${API}/?action=files_meta_add`,{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({source,name,url,code,size})
+  });
+  if(r.ok){ msg.textContent="已添加"; msg.className="msg ok"; ndLoad(); }
+  else { msg.textContent="添加失败"; msg.className="msg err"; }
+}
+document.getElementById("nd-source").onchange=ndLoad;
+
+/* ============ 本站管理（手动 Token，不保存） ============ */
+let siteToken="", siteOwner="", siteRepo="", siteBranch="main", siteSelFile=null, siteSelSha=null;
+function siteApi(path,opt={}){
+  return fetch(`https://api.github.com/repos/${siteOwner}/${siteRepo}/${path}`,{
+    ...opt,
+    headers:{
+      ...(siteToken?{Authorization:`token ${siteToken}`}:{}),
+      Accept:"application/vnd.github.v3+json",
+      ...(opt.headers||{})
+    }
+  });
+}
+function siteMsg(text,ok){
+  const m=document.getElementById("site-msg");
+  m.textContent=text; m.className="msg "+(ok?"ok":"err");
+}
+async function sitePreview(){
+  siteToken="";
+  siteOwner=document.getElementById("gh-owner").value.trim();
+  siteRepo=document.getElementById("gh-repo").value.trim();
+  siteBranch=document.getElementById("gh-branch").value.trim()||"main";
+  document.getElementById("site-manager").classList.remove("hidden");
+  await siteLoadDir("");
+  siteMsg("只读预览模式",true);
+}
+async function siteVerify(){
+  siteOwner=document.getElementById("gh-owner").value.trim();
+  siteRepo=document.getElementById("gh-repo").value.trim();
+  siteBranch=document.getElementById("gh-branch").value.trim()||"main";
+  siteToken=document.getElementById("gh-token").value.trim();
+  if(!siteToken){ siteMsg("请输入 Token",false); return; }
+  const r=await siteApi("");
+  if(!r.ok){ siteMsg("Token 无效或权限不足",false); return; }
+  document.getElementById("site-manager").classList.remove("hidden");
+  await siteLoadDir("");
+  siteMsg("验证通过，已进入管理模式",true);
+}
+async function siteLoadDir(path){
+  const box=document.getElementById("site-files"); box.textContent="加载中...";
+  const r=await siteApi(`contents/${path}?ref=${siteBranch}`);
+  if(!r.ok){ box.textContent="加载失败"; return; }
+  const list=await r.json();
+  box.innerHTML="";
+  (Array.isArray(list)?list:[]).forEach(f=>{
+    const row=document.createElement("div"); row.className="file-item";
+    const name=document.createElement("span"); name.textContent=(f.type==="dir"?"📁 ":"📄 ")+f.name;
+    name.style.cursor="pointer";
+    name.onclick=()=>{
+      if(f.type==="dir") siteLoadDir(f.path);
+      else siteReadFile(f.path,f.sha);
+    };
+    row.appendChild(name); box.appendChild(row);
+  });
+}
+async function siteReadFile(path,sha){
+  siteSelFile=path; siteSelSha=sha;
+  document.getElementById("site-path").value=path;
+  const r=await siteApi(`contents/${path}?ref=${siteBranch}`);
+  const data=await r.json();
+  siteSelSha=data.sha;
+  const text=decodeURIComponent(escape(atob(data.content.replace(/\n/g,""))));
+  document.getElementById("site-content").textContent=text;
+}
+async function sitePut(path,base64,message,sha){
+  const r=await siteApi(`contents/${path}`,{
+    method:"PUT",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({message,content:base64,sha,branch:siteBranch})
+  });
+  if(!r.ok) throw new Error((await r.json()).message||"保存失败");
+}
+async function siteSave(){
+  if(!siteToken){ siteMsg("需要验证 Token 后才能保存",false); return; }
+  const path=document.getElementById("site-path").value.trim();
+  const content=document.getElementById("site-content").textContent;
+  if(!path){ siteMsg("请输入路径",false); return; }
+  try{
+    let sha=null;
+    const chk=await siteApi(`contents/${path}?ref=${siteBranch}`);
+    if(chk.ok) sha=(await chk.json()).sha;
+    const b64=btoa(unescape(encodeURIComponent(content)));
+    await sitePut(path,b64,`Update ${path}`,sha);
+    siteMsg("保存成功",true);
+    siteLoadDir(path.split("/").slice(0,-1).join("/"));
+  }catch(e){ siteMsg(e.message,false); }
+}
+async function siteDelete(){
+  if(!siteToken){ siteMsg("需要验证 Token 后才能删除",false); return; }
+  if(!siteSelFile||!siteSelSha){ siteMsg("先点击选择一个文件",false); return; }
+  if(!confirm(`确定删除 ${siteSelFile} ?`)) return;
+  const r=await siteApi(`contents/${siteSelFile}`,{
+    method:"DELETE",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({message:`Delete ${siteSelFile}`,sha:siteSelSha,branch:siteBranch})
+  });
+  if(r.ok){ siteMsg("已删除",true); siteSelFile=null;siteSelSha=null; siteLoadDir(""); }
+  else siteMsg("删除失败",false);
+}
+async function siteUpload(files){
+  if(!siteToken){ siteMsg("需要验证 Token 后才能上传",false); return; }
+  for(const f of files){
+    const b64=await new Promise(res=>{
+      const r=new FileReader();
+      r.onload=()=>res(r.result.split(",")[1]);
+      r.readAsDataURL(f);
+    });
+    try{
+      let sha=null;
+      const chk=await siteApi(`contents/${f.name}?ref=${siteBranch}`);
+      if(chk.ok) sha=(await chk.json()).sha;
+      await sitePut(f.name,b64,`Upload ${f.name}`,sha);
+      siteMsg("上传成功："+f.name,true);
+    }catch(e){ siteMsg("上传失败："+e.message,false); }
+  }
+  siteLoadDir("");
+}
+</script>
+</body>
+</html>
