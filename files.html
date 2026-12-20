@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文件下载站 - CyberTrainerX</title>
+<style>
+:root{--blue:#0b63ce;--blue-dark:#084a99;--card:#fff;--text:#1b2a41;--muted:#5a6b85;--border:#d7e3f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;color:var(--text);background:#eef4fc;background-size:cover;background-attachment:fixed}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:linear-gradient(180deg,#0b63ce,#084a99);color:#fff;padding:24px 0;position:sticky;top:0;height:100vh;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);border-right:4px solid #063a78}
+.sidebar h2{padding:0 20px;margin:0 0 20px;font-size:18px}
+.sidebar a{display:block;padding:11px 20px;color:#dbeafe;text-decoration:none;font-size:14px;border-left:4px solid transparent;cursor:pointer}
+.sidebar a.active,.sidebar a:hover{background:rgba(0,0,0,.18);border-left-color:#fff;color:#fff}
+.main{flex:1;padding:28px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:960px}
+.topbar{display:flex;gap:10px;margin-bottom:18px}
+.topbar input{flex:1;padding:11px 14px;border:1px solid var(--border);border-radius:4px;outline:none}
+.topbar input:focus{border-color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.file-card{background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:4px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.file-name{font-weight:700;font-size:14px;word-break:break-all}
+.file-meta{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:6px 12px;border:none;border-radius:3px;cursor:pointer;font-size:12px;text-decoration:none;display:inline-block}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-gray{background:#e6eefb;color:var(--blue-dark)}
+.admin-link{position:fixed;right:12px;bottom:10px;font-size:11px;color:#8ea3c0;text-decoration:none;opacity:.55}
+.admin-link:hover{opacity:1;color:var(--blue)}
+@media(max-width:700px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;clip-path:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>📁 下载站</h2>
+    <a class="tag active" data-source="cdn">CDN_files</a>
+    <a class="tag" data-source="lz">蓝奏云</a>
+    <a class="tag" data-source="rls">Releases</a>
+    <a class="tag" data-source="111">111盘</a>
+    <a class="tag" data-source="others">其他</a>
+    <div style="margin-top:16px;border-top:1px solid rgba(255,255,255,.2);padding-top:10px">
+      <a href="./index.html">← 返回博客</a>
+    </div>
+  </aside>
+  <main class="main">
+    <div class="wrap">
+      <div class="topbar">
+        <input id="search" placeholder="搜索文件名...">
+      </div>
+      <div id="file-list" class="grid">正在加载...</div>
+    </div>
+  </main>
+</div>
+
+<a href="./manage.html" class="admin-link">管理</a>
+
+<script>
+const API="https://cybertrainerx-api.cybertrainerx.workers.dev";
+let currentSource="cdn", allData=[];
+const CITY_IMGS=["https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=60"];
+document.body.style.backgroundImage=`linear-gradient(rgba(11,99,206,.18),rgba(11,99,206,.18)),url("${CITY_IMGS[Math.floor(Math.random()*CITY_IMGS.length)]}")`;
+
+document.querySelectorAll(".tag").forEach(el=>{
+  el.onclick=()=>{
+    document.querySelectorAll(".tag").forEach(x=>x.classList.remove("active"));
+    el.classList.add("active");
+    currentSource=el.dataset.source;
+    loadSource(currentSource);
+  };
+});
+document.getElementById("search").oninput=e=>{
+  const q=e.target.value.trim().toLowerCase();
+  render(allData.filter(f=>String(f.name||"").toLowerCase().includes(q)));
+};
+
+async function loadSource(src){
+  const box=document.getElementById("file-list");
+  box.textContent="正在加载...";
+  allData=[];
+  try{
+    if(src==="cdn"){
+      allData=await (await fetch(`${API}/?action=files_list_cdn`)).json();
+    }else if(src==="rls"){
+      // 同时尝试 Releases API 与 rls.json，合并展示
+      const rels=await (await fetch(`${API}/?action=files_list_releases`)).json();
+      const meta=await (await fetch(`${API}/?action=files_meta&file=rls.json`)).json();
+      allData=[...(Array.isArray(rels)?rels:[]),...(Array.isArray(meta)?meta:[])];
+    }else if(src==="lz"){
+      const meta=await (await fetch(`${API}/?action=files_meta&file=lz.json`)).json();
+      const db=await (await fetch(`${API}/?action=files_meta_list&source=lz`)).json();
+      allData=[...(Array.isArray(meta)?meta:[]),...(Array.isArray(db)?db:[])];
+    }else if(src==="111"){
+      const meta=await (await fetch(`${API}/?action=files_meta&file=111.json`)).json();
+      const db=await (await fetch(`${API}/?action=files_meta_list&source=111`)).json();
+      allData=[...(Array.isArray(meta)?meta:[]),...(Array.isArray(db)?db:[])];
+    }else{
+      const db=await (await fetch(`${API}/?action=files_meta_list&source=others`)).json();
+      allData=Array.isArray(db)?db:[];
+    }
+    render(Array.isArray(allData)?allData:[]);
+  }catch(e){
+    box.textContent="加载失败："+e.message;
+  }
+}
+
+function render(list){
+  const box=document.getElementById("file-list");
+  box.innerHTML="";
+  if(!list.length){ box.textContent="暂无文件"; return; }
+  list.forEach(f=>{
+    const card=document.createElement("div"); card.className="file-card";
+    const name=document.createElement("div"); name.className="file-name"; name.textContent=f.name||f.title||"未命名";
+    const meta=document.createElement("div"); meta.className="file-meta";
+    meta.textContent=f.size ? `${f.size} 字节` : (f.tag||f.code?`提取码：${f.code}`:"");
+    const actions=document.createElement("div"); actions.className="actions";
+
+    if(currentSource==="cdn"||currentSource==="rls"){
+      const dl=document.createElement("a");
+      dl.className="btn btn-blue";
+      dl.textContent="下载";
+      dl.href=f.url||f.raw_url||"#";
+      dl.target="_blank";
+      actions.appendChild(dl);
+    }else{
+      const btn=document.createElement("button");
+      btn.className="btn btn-blue";
+      btn.textContent="尝试直链下载";
+      btn.onclick=async ()=>{
+        btn.disabled=true; const old=btn.textContent; btn.textContent="解析中...";
+        try{
+          const r=await fetch(`${API}/?action=resolve_download`,{
+            method:"POST",headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({type:currentSource,shareUrl:f.url,code:f.code||""})
+          });
+          const d=await r.json();
+          if(d.ok&&d.direct_url){
+            location.href=d.direct_url;
+          }else{
+            const a=document.createElement("a");
+            a.className="btn btn-blue"; a.textContent="跳转到分享页"; a.href=f.url; a.target="_blank";
+            actions.replaceChild(a,btn);
+          }
+        }catch(e){
+          const a=document.createElement("a");
+          a.className="btn btn-blue"; a.textContent="跳转到分享页"; a.href=f.url; a.target="_blank";
+          actions.replaceChild(a,btn);
+        }
+      };
+      actions.appendChild(btn);
+    }
+    card.append(name,meta,actions);
+    box.appendChild(card);
+  });
+}
+loadSource("cdn");
+</script>
+</body>
+</html>
