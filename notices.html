@@ -1,1 +1,64 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>公告栏 - CyberTrainerX</title><script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script><style>:root{--primary:#0366d6;--bg:#f6f8fa;--card:#fff;--text:#24292f;--muted:#57606a}body{font-family:sans-serif;background:var(--bg);color:var(--text);margin:0;line-height:1.6}header{background:var(--card);border-bottom:1px solid #e1e4e8;padding:15px 20px}nav{max-width:800px;margin:0 auto;display:flex;justify-content:space-between;align-items:center}nav a{text-decoration:none;color:var(--text);margin-left:15px}main{max-width:800px;margin:40px auto;padding:0 20px}.notice-card{background:var(--card);border:1px solid #e1e4e8;border-radius:10px;padding:30px;margin-bottom:20px;box-shadow:0 2px 5px rgba(0,0,0,.03)}.notice-card h3{margin-top:0;color:var(--primary);border-bottom:1px solid #eee;padding-bottom:15px;font-size:1.5em}.loading{text-align:center;color:var(--muted);margin-top:50px}footer{text-align:center;padding:40px;color:var(--muted)}</style></head><body><header><nav><div style="font-weight:bold;font-size:1.2em">CyberTrainerX</div><div><a href="./index.html">首页</a><a href="./board.html">留言板</a><a href="./suggest.html">意见箱</a></div></nav></header><main><div id="notice-list" class="loading">正在获取公告列表...</div></main><footer>作者：CyberTrainerX &copy; 2024</footer><script>const OWNER="CyberTrainerX",REPO="CyberTrainerX.github.io",FOLDER="notices";async function loadNotices(){const e=document.getElementById("notice-list");try{const t=await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/contents/${FOLDER}`);if(!t.ok)throw new Error(`API 请求失败: ${t.status}`);const n=(await t.json()).filter(e=>e.name.endsWith(".md"));if(0===n.length)return void(e.innerHTML="暂时没有任何公告。");n.sort((e,t)=>t.name.localeCompare(e.name)),e.innerHTML="";for(let t of n){const n=await fetch(t.download_url),o=await n.text(),a=marked.parse(o),s=document.createElement("div");s.className="notice-card";const l=t.name.replace(".md","");s.innerHTML=`<h3>📢 ${l}</h3><div>${a}</div>`,e.appendChild(s)}}catch(t){e.innerHTML=`<span style="color:red;">加载公告失败：${t.message}</span>`}}loadNotices()</script></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>公告栏 - CyberTrainerX</title>
+<style>
+:root{--blue:#0b63ce;--blue-dark:#084a99;--card:#fff;--text:#1b2a41;--muted:#5a6b85;--border:#d7e3f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;color:var(--text);background:#eef4fc;background-size:cover;background-attachment:fixed}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:220px;background:linear-gradient(180deg,#0b63ce,#084a99);color:#fff;padding:24px 0;position:sticky;top:0;height:100vh;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);border-right:4px solid #063a78}
+.sidebar h2{padding:0 20px;margin:0 0 20px;font-size:18px}
+.sidebar a{display:block;padding:11px 20px;color:#dbeafe;text-decoration:none;font-size:14px;border-left:4px solid transparent}
+.sidebar a.active,.sidebar a:hover{background:rgba(0,0,0,.18);border-left-color:#fff;color:#fff}
+.main{flex:1;padding:30px;display:flex;justify-content:center}
+.wrap{width:100%;max-width:760px}
+.card{background:rgba(255,255,255,.94);border:1px solid var(--border);border-radius:4px;padding:22px;margin-bottom:16px}
+.card h3{margin:0 0 10px;color:var(--blue-dark)}
+.content{white-space:pre-wrap;line-height:1.7}
+.time{font-size:12px;color:var(--muted);margin-top:10px;text-align:right}
+@media(max-width:700px){.layout{flex-direction:column}.sidebar{width:100%;height:auto;position:static;clip-path:none}.main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <h2>CyberTrainerX</h2>
+    <a href="./index.html">首页</a>
+    <a href="./games.html">游戏项目</a>
+    <a href="./notices.html" class="active">公告栏</a>
+    <a href="./board.html">留言板</a>
+    <a href="./suggest.html">意见箱</a>
+    <a href="./files.html">文件下载站</a>
+  </aside>
+  <main class="main">
+    <div class="wrap" id="notice-list">正在加载公告...</div>
+  </main>
+</div>
+<script>
+const API="https://cybertrainerx-api.cybertrainerx.workers.dev";
+const CITY_IMGS=["https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=60","https://images.unsplash.com/photo-1519501023935-59a10b8d2000?auto=format&fit=crop&w=1600&q=60"];
+document.body.style.backgroundImage=`linear-gradient(rgba(11,99,206,.18),rgba(11,99,206,.18)),url("${CITY_IMGS[Math.floor(Math.random()*CITY_IMGS.length)]}")`;
+
+async function loadNotices(){
+  const box=document.getElementById("notice-list");
+  try{
+    const data=await (await fetch(`${API}/?action=list_notices`)).json();
+    if(!Array.isArray(data)||!data.length){box.innerHTML='<div class="card">暂无公告。</div>';return;}
+    box.innerHTML="";
+    data.forEach(n=>{
+      const card=document.createElement("div");
+      card.className="card";
+      const h=document.createElement("h3"); h.textContent="📢 "+n.title;
+      const c=document.createElement("div"); c.className="content"; c.textContent=n.content;
+      const t=document.createElement("div"); t.className="time"; t.textContent=new Date(n.created_at).toLocaleString("zh-CN");
+      card.append(h,c,t); box.appendChild(card);
+    });
+  }catch(e){ box.innerHTML='<div class="card">加载公告失败</div>'; }
+}
+loadNotices();
+</script>
+</body>
+</html>
