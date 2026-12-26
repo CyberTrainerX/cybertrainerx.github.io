@@ -95,6 +95,21 @@ class Game {
 
     this.bindInput();
     this.animate();
+        // 巴迪老师相关状态
+    this.baldi = null;
+    this.baldiFrames = [];
+    this.baldiAngry = false;
+    this.baldiQuizActive = false;
+    this.baldiQuizStep = 0;
+    this.baldiQuizProblems = [];
+    this.baldiCooldown = 0;
+    this.baldiPatrolPath = [];
+    this.baldiStepTimer = 0;
+    this.baldiFrameTimer = 0;
+    this.baldiFrameIdx = 0;
+    this.baldiAnimPlaying = false;
+    this.baldiPathCooldown = 0;
+    this.quizOverlay = null;
   }
 
   // 水磨石格砖地板纹理
@@ -709,8 +724,229 @@ class Game {
       this.worldItems.push(item);
     }
   }
+  // 加载巴迪贴图（bal0待机，bal1~5敲尺）并防拉伸锚定脚底
+  initBaldiAssets() {
+    if (this.baldiFrames.length > 0) return;
+    const THREE = window.THREE;
+    const loader = new THREE.TextureLoader();
+    const urls = [
+      './assets/bal0.webp',
+      './assets/bal1.webp',
+      './assets/bal2.webp',
+      './assets/bal3.webp',
+      './assets/bal4.webp',
+      './assets/bal5.webp'
+    ];
 
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#2ecc71';
+    ctx.fillRect(80, 80, 96, 120);
+    const fallbackTex = new THREE.CanvasTexture(canvas);
+
+    this.baldiFrames = urls.map((u, i) => ({
+      tex: fallbackTex,
+      sx: 1.25,
+      sy: 2.35,
+      loaded: false,
+      url: u
+    }));
+
+    urls.forEach((url, idx) => {
+      loader.load(
+        url,
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace || tex.colorSpace;
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          this.baldiFrames[idx].tex = tex;
+          this.baldiFrames[idx].loaded = true;
+
+          const img = tex.image;
+          if (img && img.width && img.height) {
+            // 以 bal0 高度为 2.3 米基准换算统一像素缩放，宽度随原图比例变化，不压扁
+            if (idx === 0) {
+              this.baldiUnit = 2.3 / img.height;
+            }
+            const unit = this.baldiUnit || (2.3 / 240);
+            this.baldiFrames[idx].sx = img.width * unit;
+            this.baldiFrames[idx].sy = img.height * unit;
+          }
+
+          if (idx === 0 && this.baldi && !this.baldiAngry && !this.baldiAnimPlaying) {
+            this.applyBaldiFrame(0);
+          }
+        },
+        undefined,
+        () => {}
+      );
+    });
+  }
+
+  applyBaldiFrame(idx) {
+    if (!this.baldi) return;
+    const f = this.baldiFrames[idx];
+    if (!f) return;
+    this.baldi.sprite.material.map = f.tex;
+    this.baldi.sprite.material.needsUpdate = true;
+    // 底部居中锚定，切换不同宽高比位图不鬼畜、不悬空
+    this.baldi.sprite.center.set(0.5, 0);
+    this.baldi.sprite.scale.set(f.sx, f.sy, 1);
+    this.baldi.sprite.position.y = 0;
+  }
+
+  spawnBaldi() {
+    const THREE = window.THREE;
+    this.initBaldiAssets();
+
+    if (this.baldi) {
+      this.scene.remove(this.baldi.group);
+      this.baldi = null;
+    }
+
+    const group = new THREE.Group();
+    const mat = new THREE.SpriteMaterial({
+      map: this.baldiFrames[0].tex,
+      transparent: true,
+      alphaTest: 0.08
+    });
+    const sprite = new THREE.Sprite(mat);
+    sprite.center.set(0.5, 0);
+    sprite.scale.set(this.baldiFrames[0].sx, this.baldiFrames[0].sy, 1);
+    group.add(sprite);
+    this.scene.add(group);
+
+    this.baldi = { group, sprite };
+    this.applyBaldiFrame(0);
+
+    // 找一个远离玩家和杨承谕的走廊点
+    const cols = this.cols, rows = this.rows, cs = this.cellSize;
+    let bx = this.playerSpawn.x, bz = this.playerSpawn.z;
+    for (let tries = 0; tries < 80; tries++) {
+      const tx = (6 + Math.floor(Math.random() * (cols - 12))) * cs + cs / 2;
+      const tz = (6 + Math.floor(Math.random() * (rows - 12))) * cs + cs / 2;
+      const gx = Math.floor(tx / cs), gz = Math.floor(tz / cs);
+      if (this.grid[gz] && this.grid[gz][gx] === 0) {
+        const d1 = Math.hypot(tx - this.playerSpawn.x, tz - this.playerSpawn.z);
+        const d2 = Math.hypot(tx - this.chaserSpawn.x, tz - this.chaserSpawn.z);
+        if (d1 > 16 && d2 > 10) { bx = tx; bz = tz; break; }
+      }
+    }
+
+    group.position.set(bx, 0, bz);
+    this.baldiAngry = false;
+    this.baldiQuizActive = false;
+    this.baldiCooldown = 3.0;
+    this.baldiPatrolPath = [];
+    this.baldiStepTimer = 0;
+    this.baldiAnimPlaying = false;
+  }
+
+  showBaldiQuiz() {
+    this.baldiQuizActive = true;
+    this.baldiQuizStep = 0;
+    this.baldiQuizProblems = [];
+    for (let i = 0; i < 3; i++) {
+      const a = 2 + Math.floor(Math.random() * 18);
+      const b = 2 + Math.floor(Math.random() * 18);
+      const isAdd = Math.random() < 0.55;
+      if (isAdd) {
+        this.baldiQuizProblems.push({ text: `${a} + ${b} = ?`, ans: a + b });
+      } else {
+        const hi = Math.max(a, b), lo = Math.min(a, b);
+        this.baldiQuizProblems.push({ text: `${hi} - ${lo} = ?`, ans: hi - lo });
+      }
+    }
+
+    if (!this.quizOverlay) {
+      const div = document.createElement('div');
+      div.id = 'baldi-quiz';
+      div.style.cssText = 'position:absolute;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.72);padding:16px;';
+      div.innerHTML = `
+        <div style="background:#1e2538;border:2px solid #2ecc71;border-radius:14px;padding:20px;max-width:340px;width:100%;text-align:center;color:#fff;">
+          <h2 style="color:#2ecc71;margin-bottom:8px;">巴迪老师提问！</h2>
+          <p id="baldi-progress" style="font-size:13px;color:#b5c0d8;margin-bottom:12px;">第 1 / 3 题</p>
+          <div id="baldi-question" style="font-size:28px;font-weight:900;margin-bottom:14px;color:#ffe74a;">1 + 1 = ?</div>
+          <input id="baldi-answer" type="number" inputmode="numeric" style="width:100%;padding:10px;border-radius:8px;border:1px solid #555;background:#0e1320;color:#fff;font-size:20px;text-align:center;outline:none;margin-bottom:12px;" placeholder="输入答案">
+          <button id="baldi-submit" type="button" style="padding:10px 28px;border-radius:10px;border:none;background:#2ecc71;color:#08140c;font-size:16px;font-weight:800;cursor:pointer;">提交答案</button>
+          <p style="font-size:11px;color:#ff8b95;margin-top:10px;">答错3题变红温，巴迪老师会直接追杀你！</p>
+        </div>
+      `;
+      document.body.appendChild(div);
+      this.quizOverlay = div;
+
+      const submit = () => {
+        const inp = div.querySelector('#baldi-answer');
+        const val = inp.value.trim();
+        if (val === '') return;
+        this.submitBaldiAnswer(Number(val));
+      };
+      div.querySelector('#baldi-submit').addEventListener('click', submit);
+      div.querySelector('#baldi-answer').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      });
+    }
+
+    this.quizOverlay.style.display = 'flex';
+    this.renderBaldiQuestion();
+    if (document.pointerLockElement) document.exitPointerLock();
+    setTimeout(() => {
+      const inp = this.quizOverlay.querySelector('#baldi-answer');
+      if (inp) { inp.value = ''; inp.focus(); }
+    }, 60);
+  }
+
+  renderBaldiQuestion() {
+    if (!this.quizOverlay) return;
+    const q = this.baldiQuizProblems[this.baldiQuizStep];
+    if (!q) return;
+    this.quizOverlay.querySelector('#baldi-progress').textContent = `第 ${this.baldiQuizStep + 1} / 3 题`;
+    this.quizOverlay.querySelector('#baldi-question').textContent = q.text;
+    const inp = this.quizOverlay.querySelector('#baldi-answer');
+    if (inp) inp.value = '';
+  }
+
+  submitBaldiAnswer(val) {
+    const q = this.baldiQuizProblems[this.baldiQuizStep];
+    if (!q) return;
+    if (val === q.ans) {
+      this.baldiQuizStep++;
+      if (this.baldiQuizStep >= 3) {
+        this.closeBaldiQuiz();
+        this.baldiCooldown = 14.0;
+        this.toast('✅ 3题全对！巴迪老师暂时放过你了');
+      } else {
+        this.renderBaldiQuestion();
+        if (this.quizOverlay) {
+          const inp = this.quizOverlay.querySelector('#baldi-answer');
+          if (inp) inp.focus();
+        }
+      }
+    } else {
+      this.closeBaldiQuiz();
+      this.baldiAngry = true;
+      this.baldiPatrolPath = [];
+      this.toast('❌ 答错了！巴迪老师红温加入追杀！');
+      $('shout-box').textContent = '答错了！接受惩罚吧！';
+      $('shout-box').classList.add('show');
+      setTimeout(() => $('shout-box').classList.remove('show'), 1600);
+    }
+  }
+
+  closeBaldiQuiz() {
+    this.baldiQuizActive = false;
+    if (this.quizOverlay) this.quizOverlay.style.display = 'none';
+  }
   clearEntities() {
+        this.closeBaldiQuiz();
+    if (this.baldi) {
+      this.scene.remove(this.baldi.group);
+      this.baldi = null;
+    }
+    this.baldiAngry = false;
+    this.baldiCooldown = 0;
+    this.baldiPatrolPath = [];
     if (this.player) { this.player.dispose(); this.player = null; }
     if (this.aiChaser) { this.aiChaser.dispose(); this.aiChaser = null; }
     if (this.humanYCY) { this.humanYCY.dispose(); this.humanYCY = null; }
@@ -823,7 +1059,7 @@ class Game {
         rot: Number(this.yaw.toFixed(2))
       });
     }
-
+    this.spawnBaldi();
     this.toast('校园已生成！');
   }
 
@@ -1306,29 +1542,42 @@ class Game {
           return;
         }
 
-        if (!this.humanYCY && this.aiChaser) {
+                if (!this.humanYCY && this.aiChaser) {
           const aiSpd = (this.specialMode === 'pro' ? 5.7 : 4.9) * (this.buffSlow > 0 ? 0.45 : 1.0);
-          this.pathCooldown -= dt;
-          if (this.pathCooldown <= 0 || !this.aiChaser.path || this.aiChaser.path.length === 0) {
-            this.pathCooldown = 0.35;
-            this.aiChaser.path = this.pathfinder.findPath(
-              this.aiChaser.group.position.x, this.aiChaser.group.position.z,
-              this.player.group.position.x, this.player.group.position.z
-            );
-          }
-          if (this.aiChaser.path && this.aiChaser.path.length > 0) {
-            const next = this.aiChaser.path[0];
-            const tx = next.x - this.aiChaser.group.position.x;
-            const tz = next.z - this.aiChaser.group.position.z;
-            const td = Math.hypot(tx, tz);
-            if (td < 0.45) this.aiChaser.path.shift();
-            else {
-              this.moveWithCollision(this.aiChaser.group.position, (tx / td) * aiSpd * dt, (tz / td) * aiSpd * dt);
-              this.aiChaser.group.rotation.y = Math.atan2(tx, tz);
+          // 先检查直线能否到达，能直达就绝不绕边
+          const clearDirect = this.pathfinder && this.pathfinder.lineClear(
+            this.aiChaser.group.position.x, this.aiChaser.group.position.z,
+            this.player.group.position.x, this.player.group.position.z
+          );
+          if (clearDirect) {
+            this.aiChaser.path = [];
+            if (dist > 0.1) {
+              this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * aiSpd * dt, (dz / dist) * aiSpd * dt);
+              this.aiChaser.group.rotation.y = Math.atan2(dx, dz);
             }
-          } else if (dist < 12 && dist > 0.1) {
-            this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * aiSpd * dt, (dz / dist) * aiSpd * dt);
-            this.aiChaser.group.rotation.y = Math.atan2(dx, dz);
+          } else {
+            this.pathCooldown -= dt;
+            if (this.pathCooldown <= 0 || !this.aiChaser.path || this.aiChaser.path.length === 0) {
+              this.pathCooldown = 0.35;
+              this.aiChaser.path = this.pathfinder.findPath(
+                this.aiChaser.group.position.x, this.aiChaser.group.position.z,
+                this.player.group.position.x, this.player.group.position.z
+              );
+            }
+            if (this.aiChaser.path && this.aiChaser.path.length > 0) {
+              const next = this.aiChaser.path[0];
+              const tx = next.x - this.aiChaser.group.position.x;
+              const tz = next.z - this.aiChaser.group.position.z;
+              const td = Math.hypot(tx, tz);
+              if (td < 0.45) this.aiChaser.path.shift();
+              else {
+                this.moveWithCollision(this.aiChaser.group.position, (tx / td) * aiSpd * dt, (tz / td) * aiSpd * dt);
+                this.aiChaser.group.rotation.y = Math.atan2(tx, tz);
+              }
+            } else if (dist < 12 && dist > 0.1) {
+              this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * aiSpd * dt, (dz / dist) * aiSpd * dt);
+              this.aiChaser.group.rotation.y = Math.atan2(dx, dz);
+            }
           }
         }
       }
