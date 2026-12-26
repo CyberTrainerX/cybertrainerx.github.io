@@ -4,8 +4,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0f;color:#fff;t
 .hidden{display:none!important;}
 
 #error-log{position:absolute;top:0;left:0;right:0;z-index:9999;background:#c81f34;color:#fff;padding:8px 12px;font-size:12px;font-weight:700;}
+#flash-overlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:18;transition:opacity .08s;}
 
-/* HUD */
 #hud{position:absolute;inset:0;pointer-events:none;z-index:10;}
 #topbar{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);left:0;right:0;display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 10px;}
 .hud-box{background:rgba(10,10,20,.75);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:6px 14px;font-size:13px;font-weight:700;backdrop-filter:blur(6px);}
@@ -27,10 +27,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0f;color:#fff;t
 #toast{position:absolute;left:50%;top:32%;transform:translateX(-50%);background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.25);padding:8px 20px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;transition:opacity .2s;white-space:nowrap;}
 #toast.show{opacity:1;}
 
-/* 闪白/闪光弹特效层 */
-#flash-overlay{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:18;transition:opacity .08s;}
-
-/* 移动端 UI */
 #mobile-ui{position:absolute;inset:0;pointer-events:none;z-index:50;}
 #stick-base{position:absolute;left:26px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);pointer-events:auto;touch-action:none;}
 #stick-knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.42);border:2px solid rgba(255,255,255,.65);box-shadow:0 0 14px rgba(120,180,255,.45);}
@@ -43,7 +39,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0f;color:#fff;t
 #btn-mirror{right:114px;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);width:64px;height:64px;font-size:24px;background:radial-gradient(circle at 35% 30%,#b478e0,#5a328a);}
 body.mobile #target-tip{bottom:calc(env(safe-area-inset-bottom,0px) + 190px);}
 
-/* 遮罩与卡片 */
 .overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at center,rgba(20,12,18,.88),rgba(4,4,8,.97));backdrop-filter:blur(5px);overflow-y:auto;}
 .card{max-width:540px;width:100%;text-align:center;}
 .logo{font-size:clamp(28px,8vw,46px);font-weight:900;background:linear-gradient(180deg,#fff 0%,#ff8b95 55%,#c81f34 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 20px rgba(255,71,87,.6));}
@@ -71,7 +66,6 @@ body.mobile #target-tip{bottom:calc(env(safe-area-inset-bottom,0px) + 190px);}
 .desc-box p{margin-bottom:8px;}
 .desc-box code{background:rgba(255,255,255,.15);padding:1px 6px;border-radius:4px;color:#ffe74a;}
 
-/* 死亡与胜利 */
 .death-bg{background:radial-gradient(ellipse at center,rgba(70,8,14,.94),rgba(12,2,4,.98));}
 .win-bg{background:radial-gradient(ellipse at center,rgba(10,60,36,.94),rgba(3,14,8,.98));}
 .bigdie{font-size:clamp(68px,22vw,140px);font-weight:900;color:#ff2b3d;line-height:1;text-shadow:0 0 40px rgba(255,43,61,.95);transform:rotate(-6deg);}
