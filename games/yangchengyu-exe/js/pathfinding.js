@@ -71,7 +71,6 @@ export class Pathfinder {
     return null;
   }
 
-  // 视线直线检测：两点间没有墙/课桌阻挡返回 true
   lineClear(x1, z1, x2, z2) {
     const dx = x2 - x1, dz = z2 - z1;
     const dist = Math.hypot(dx, dz);
@@ -100,7 +99,6 @@ export class Pathfinder {
 
   findPath(sx, sz, ex, ez) {
     const cols = this.cols, rows = this.rows;
-    // 如果直线可走，直接返回终点单点，杜绝绕边
     if (this.lineClear(sx, sz, ex, ez)) {
       return [{ x: ex, z: ez }];
     }
@@ -161,7 +159,6 @@ export class Pathfinder {
         if (ni < 0 || ni >= cols || nj < 0 || nj >= rows) continue;
         const nidx = nj * cols + ni;
         if (this.closed[nidx] || this.grid[nj][ni] > 0) continue;
-        // 斜向不允许穿墙角
         if (dx !== 0 && dz !== 0) {
           if (this.grid[cj][ni] > 0 || this.grid[nj][ci] > 0) continue;
         }
@@ -190,7 +187,6 @@ export class Pathfinder {
     }
     raw.reverse();
 
-    // 路径点视线拉直，去掉多余的网格折角
     const smooth = [raw[0]];
     let idx = 0;
     while (idx < raw.length - 1) {
