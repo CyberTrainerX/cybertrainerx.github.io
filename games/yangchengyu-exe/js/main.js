@@ -28,31 +28,31 @@ class Game {
   constructor() {
     const THREE = window.THREE;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0xe7e1d0);
-    this.scene.fog = new THREE.Fog(0xe7e1d0, 36, 98);
+    this.scene.background = new THREE.Color(0xcfe4f7);
+    this.scene.fog = new THREE.Fog(0xcfe4f7, 55, 130);
 
-    this.camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 140);
+    this.camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 150);
     this.renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.renderer.setSize(innerWidth, innerHeight);
 
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.95));
-    const dir = new THREE.DirectionalLight(0xffffff, 0.75);
-    dir.position.set(20, 40, 20);
+    this.scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+    const dir = new THREE.DirectionalLight(0xfff8e7, 0.85);
+    dir.position.set(20, 45, 25);
     this.scene.add(dir);
 
     this.network = new NetworkManager();
     this.clock = new THREE.Clock();
 
-    this.cols = 64;
-    this.rows = 48;
+    this.cols = 60;
+    this.rows = 44;
     this.cellSize = 2.0;
-    this.wallH = 4.2;
+    this.wallH = 4.0;
 
     this.grid = [];
     this.wallInst = null;
     this.deskInst = null;
-    this.lightInst = null;
+    this.decorGroup = null;
     this.floorMesh = null;
     this.ceilingMesh = null;
     this.goalMesh = null;
@@ -95,39 +95,372 @@ class Game {
     this.animate();
   }
 
+  makeFloorTexture(THREE, cols, rows) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#dfe3df';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = '#ecefec';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillRect(128, 128, 128, 128);
+    ctx.strokeStyle = '#b8c0b8';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(0, 0, 128, 128);
+    ctx.strokeRect(128, 0, 128, 128);
+    ctx.strokeRect(0, 128, 128, 128);
+    ctx.strokeRect(128, 128, 128, 128);
+    ctx.strokeRect(0, 0, 256, 256);
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(120,130,120,0.12)' : 'rgba(255,255,255,0.35)';
+      ctx.fillRect((i * 53) % 256, (i * 97) % 256, 2, 2);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(cols, rows);
+    return tex;
+  }
+
+  makeBlackboardTexture(THREE) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 256;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#1e5c3a';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.strokeStyle = '#8b5a2b';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, 498, 242);
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.font = 'bold 44px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText('好好学习  天天向上', 56, 95);
+    ctx.font = 'bold 30px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillStyle = 'rgba(255,230,120,0.92)';
+    ctx.fillText('今日值日：杨承谕', 120, 165);
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('距下课还有 50 分钟', 155, 215);
+    return new THREE.CanvasTexture(c);
+  }
+
+  makeWindowTexture(THREE) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 192;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 192);
+    grad.addColorStop(0, '#6ec6ff');
+    grad.addColorStop(0.7, '#bfe6ff');
+    grad.addColorStop(1, '#e8f6ff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 192);
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath(); ctx.arc(38, 60, 18, 0, Math.PI * 2); ctx.arc(60, 55, 22, 0, Math.PI * 2); ctx.arc(82, 62, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f2f4f7';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, 118, 182);
+    ctx.beginPath();
+    ctx.moveTo(64, 5); ctx.lineTo(64, 187);
+    ctx.moveTo(5, 96); ctx.lineTo(123, 96);
+    ctx.stroke();
+    return new THREE.CanvasTexture(c);
+  }
+
+  makeBulletinTexture(THREE) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#2c6e49';
+    ctx.fillRect(0, 0, 256, 128);
+    ctx.fillStyle = '#fffbe6';
+    ctx.fillRect(14, 18, 90, 92);
+    ctx.fillRect(120, 18, 54, 92);
+    ctx.fillRect(186, 18, 56, 92);
+    ctx.fillStyle = '#d62828';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('光荣榜', 80, 18);
+    ctx.fillStyle = '#333';
+    ctx.font = '14px sans-serif';
+    ctx.fillText('流动红旗', 24, 45);
+    ctx.fillText('成绩单', 128, 45);
+    ctx.fillText('通知', 198, 45);
+    return new THREE.CanvasTexture(c);
+  }
+
+  // ============ 非网格学校生成：走廊骨架 + 附着式教室/办公室 ============
   generateCampus(seed) {
     const THREE = window.THREE;
     const rng = mulberry32(seed);
     const cols = this.cols, rows = this.rows, cs = this.cellSize, wallH = this.wallH;
 
-    [this.wallInst, this.deskInst, this.lightInst].forEach((inst) => {
-      if (inst) {
-        this.scene.remove(inst);
-        if (inst.geometry) inst.geometry.dispose();
-        if (inst.material) inst.material.dispose();
+    if (this.wallInst) { this.scene.remove(this.wallInst); this.wallInst.geometry.dispose(); this.wallInst.material.dispose(); this.wallInst = null; }
+    if (this.deskInst) { this.scene.remove(this.deskInst); this.deskInst.geometry.dispose(); this.deskInst.material.dispose(); this.deskInst = null; }
+    if (this.decorGroup) {
+      this.scene.remove(this.decorGroup);
+      this.decorGroup.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+      });
+      this.decorGroup = null;
+    }
+    this.decorGroup = new THREE.Group();
+    this.scene.add(this.decorGroup);
+
+    // 3=未开发实心, 0=可行走, 1=墙, 2=课桌/障碍
+    this.grid = Array.from({ length: rows }, () => Array(cols).fill(3));
+
+    const corridorSet = new Set();
+    const corridorCells = [];
+    const inBounds = (x, z) => x >= 2 && x < cols - 2 && z >= 2 && z < rows - 2;
+
+    const carveCell = (x, z) => {
+      if (!inBounds(x, z)) return;
+      if (this.grid[z][x] === 3 || this.grid[z][x] === 1) {
+        this.grid[z][x] = 0;
+        const key = `${x},${z}`;
+        if (!corridorSet.has(key)) {
+          corridorSet.add(key);
+          corridorCells.push({ x, z });
+        }
       }
-    });
-    this.wallInst = this.deskInst = this.lightInst = null;
+    };
 
-    this.grid = Array.from({ length: rows }, () => Array(cols).fill(0));
+    const carveLine = (x1, z1, x2, z2, width = 3) => {
+      const half = Math.floor(width / 2);
+      if (z1 === z2) {
+        const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+        for (let x = minX; x <= maxX; x++) {
+          for (let dz = -half; dz <= half; dz++) carveCell(x, z1 + dz);
+        }
+      } else if (x1 === x2) {
+        const minZ = Math.min(z1, z2), maxZ = Math.max(z1, z2);
+        for (let z = minZ; z <= maxZ; z++) {
+          for (let dx = -half; dx <= half; dx++) carveCell(x1 + dx, z);
+        }
+      }
+    };
 
-    // 地板
+    const clampZ = (z) => Math.max(6, Math.min(rows - 7, z));
+    const clampX = (x) => Math.max(6, Math.min(cols - 7, x));
+
+    // 1. 折线主走廊（带转弯）
+    let z0 = clampZ(Math.floor(rows * (0.35 + rng() * 0.25)));
+    const x1 = Math.floor(cols * (0.24 + rng() * 0.14));
+    const x2 = Math.floor(cols * (0.56 + rng() * 0.14));
+    const z1 = clampZ(z0 + (rng() < 0.5 ? -1 : 1) * (4 + Math.floor(rng() * 4)));
+    const z2 = clampZ(z1 + (rng() < 0.5 ? -1 : 1) * (4 + Math.floor(rng() * 4)));
+
+    const mainPts = [
+      [4, z0],
+      [x1, z0],
+      [x1, z1],
+      [x2, z1],
+      [x2, z2],
+      [cols - 5, z2]
+    ];
+    for (let i = 0; i < mainPts.length - 1; i++) {
+      carveLine(mainPts[i][0], mainPts[i][1], mainPts[i + 1][0], mainPts[i + 1][1], 3);
+    }
+
+    // 2. T形分支 + L形拐角支路
+    for (let i = 0; i < mainPts.length - 1; i++) {
+      const [ax, az] = mainPts[i];
+      const [bx, bz] = mainPts[i + 1];
+      if (az === bz) {
+        const segLen = Math.abs(bx - ax);
+        const cnt = Math.max(1, Math.round(segLen / 12));
+        for (let c = 0; c < cnt; c++) {
+          const t = (c + 0.5 + (rng() - 0.5) * 0.4) / cnt;
+          const cx = Math.round(ax + (bx - ax) * t);
+          const dirZ = rng() < 0.5 ? -1 : 1;
+          const lenZ = 8 + Math.floor(rng() * 10);
+          const ez = clampZ(az + dirZ * lenZ);
+          carveLine(cx, az, cx, ez, 3);
+          if (rng() < 0.7) {
+            const dirX = rng() < 0.5 ? -1 : 1;
+            const lenX = 6 + Math.floor(rng() * 9);
+            const ex = clampX(cx + dirX * lenX);
+            carveLine(cx, ez, ex, ez, 3);
+            if (rng() < 0.45) {
+              const dirZ2 = rng() < 0.5 ? -1 : 1;
+              const ez2 = clampZ(ez + dirZ2 * (5 + Math.floor(rng() * 5)));
+              carveLine(ex, ez, ex, ez2, 3);
+            }
+          }
+        }
+      } else {
+        const segLen = Math.abs(bz - az);
+        const cnt = Math.max(1, Math.round(segLen / 10));
+        for (let c = 0; c < cnt; c++) {
+          const t = (c + 0.5 + (rng() - 0.5) * 0.4) / cnt;
+          const cz = Math.round(az + (bz - az) * t);
+          const dirX = rng() < 0.5 ? -1 : 1;
+          const lenX = 8 + Math.floor(rng() * 10);
+          const ex = clampX(ax + dirX * lenX);
+          carveLine(ax, cz, ex, cz, 3);
+          if (rng() < 0.6) {
+            const dirZ = rng() < 0.5 ? -1 : 1;
+            const ez = clampZ(cz + dirZ * (5 + Math.floor(rng() * 7)));
+            carveLine(ex, cz, ex, ez, 3);
+          }
+        }
+      }
+    }
+
+    // 3. 额外错位副走廊
+    if (rng() < 0.85) {
+      const az = clampZ(Math.floor(rows * (rng() < 0.5 ? 0.72 : 0.2)));
+      const ax1 = clampX(Math.floor(cols * (0.15 + rng() * 0.15)));
+      const ax2 = clampX(Math.floor(cols * (0.65 + rng() * 0.2)));
+      carveLine(ax1, az, ax2, az, 3);
+      const connX = Math.round((ax1 + ax2) / 2);
+      const targetZ = connX < x1 ? z0 : (connX < x2 ? z1 : z2);
+      carveLine(connX, az, connX, targetZ, 3);
+    }
+
+    // 4. 沿走廊两侧附着教室/办公室
+    const roomUsed = Array.from({ length: rows }, () => Array(cols).fill(false));
+    const rooms = [];
+
+    const tryPlaceRoom = (cx, cz, dir) => {
+      const iw = 4 + Math.floor(rng() * 3);
+      const id = 4 + Math.floor(rng() * 3);
+      let rx1, rx2, rz1, rz2, doorSide;
+      if (dir === 0) {
+        rx1 = cx - Math.floor(iw / 2);
+        rx2 = rx1 + iw + 1;
+        rz2 = cz - 1;
+        rz1 = rz2 - (id + 1);
+        doorSide = 'S';
+      } else if (dir === 1) {
+        rx1 = cx - Math.floor(iw / 2);
+        rx2 = rx1 + iw + 1;
+        rz1 = cz + 1;
+        rz2 = rz1 + (id + 1);
+        doorSide = 'N';
+      } else if (dir === 2) {
+        rz1 = cz - Math.floor(id / 2);
+        rz2 = rz1 + id + 1;
+        rx2 = cx - 1;
+        rx1 = rx2 - (iw + 1);
+        doorSide = 'E';
+      } else {
+        rz1 = cz - Math.floor(id / 2);
+        rz2 = rz1 + id + 1;
+        rx1 = cx + 1;
+        rx2 = rx1 + (iw + 1);
+        doorSide = 'W';
+      }
+
+      if (rx1 < 2 || rx2 >= cols - 2 || rz1 < 2 || rz2 >= rows - 2) return false;
+
+      for (let z = rz1; z <= rz2; z++) {
+        for (let x = rx1; x <= rx2; x++) {
+          if (roomUsed[z][x]) return false;
+          if (this.grid[z][x] === 0 || this.grid[z][x] === 2) return false;
+        }
+      }
+
+      let doorX, doorZ;
+      if (doorSide === 'S') {
+        doorX = Math.floor((rx1 + rx2) / 2);
+        doorZ = rz2;
+        if (this.grid[doorZ + 1]?.[doorX] !== 0) return false;
+      } else if (doorSide === 'N') {
+        doorX = Math.floor((rx1 + rx2) / 2);
+        doorZ = rz1;
+        if (this.grid[doorZ - 1]?.[doorX] !== 0) return false;
+      } else if (doorSide === 'E') {
+        doorX = rx2;
+        doorZ = Math.floor((rz1 + rz2) / 2);
+        if (this.grid[doorZ]?.[doorX + 1] !== 0) return false;
+      } else {
+        doorX = rx1;
+        doorZ = Math.floor((rz1 + rz2) / 2);
+        if (this.grid[doorZ]?.[doorX - 1] !== 0) return false;
+      }
+
+      const isOffice = rng() < 0.22;
+      const roomType = isOffice ? 'office' : 'classroom';
+      rooms.push({ rx1, rz1, rx2, rz2, type: roomType, doorX, doorZ, doorSide });
+
+      for (let z = rz1; z <= rz2; z++) {
+        for (let x = rx1; x <= rx2; x++) {
+          roomUsed[z][x] = true;
+          if (x === rx1 || x === rx2 || z === rz1 || z === rz2) {
+            this.grid[z][x] = 1;
+          } else {
+            this.grid[z][x] = 0;
+          }
+        }
+      }
+
+      this.grid[doorZ][doorX] = 0;
+      if (doorSide === 'S' || doorSide === 'N') {
+        if (doorX + 1 < rx2) this.grid[doorZ][doorX + 1] = 0;
+      } else {
+        if (doorZ + 1 < rz2) this.grid[doorZ + 1][doorX] = 0;
+      }
+
+      const ix1 = rx1 + 1, ix2 = rx2 - 1, iz1 = rz1 + 1, iz2 = rz2 - 1;
+      const midIx = Math.floor((ix1 + ix2) / 2);
+      const midIz = Math.floor((iz1 + iz2) / 2);
+      for (let z = iz1; z <= iz2; z++) {
+        for (let x = ix1; x <= ix2; x++) {
+          const nearDoor = (Math.abs(x - doorX) <= 1 && Math.abs(z - doorZ) <= 2);
+          let nearBoard = false;
+          if (doorSide === 'S') nearBoard = (z <= iz1 + 1 && Math.abs(x - midIx) <= 2);
+          if (doorSide === 'N') nearBoard = (z >= iz2 - 1 && Math.abs(x - midIx) <= 2);
+          if (doorSide === 'E') nearBoard = (x <= ix1 + 1 && Math.abs(z - midIz) <= 2);
+          if (doorSide === 'W') nearBoard = (x >= ix2 - 1 && Math.abs(z - midIz) <= 2);
+          if (nearDoor || nearBoard) continue;
+          if (doorSide === 'S' || doorSide === 'N') {
+            if (Math.abs(x - doorX) <= 1) continue;
+          } else {
+            if (Math.abs(z - doorZ) <= 1) continue;
+          }
+          if (isOffice) {
+            if ((x - ix1) % 3 === 1 && (z - iz1) % 3 === 1) this.grid[z][x] = 2;
+          } else {
+            if ((x - ix1) % 2 === 0 && (z - iz1) % 2 === 0) this.grid[z][x] = 2;
+          }
+        }
+      }
+      return true;
+    };
+
+    const shuffledCorridor = corridorCells.slice().sort(() => rng() - 0.5);
+    for (const c of shuffledCorridor) {
+      if (rng() < 0.18) continue;
+      const dirs = [0, 1, 2, 3].sort(() => rng() - 0.5);
+      for (const dir of dirs) {
+        if (tryPlaceRoom(c.x, c.z, dir)) break;
+      }
+    }
+
+    // 5. 与0/2相邻的未开发3封成墙1
+    for (let z = 0; z < rows; z++) {
+      for (let x = 0; x < cols; x++) {
+        if (this.grid[z][x] === 3) {
+          let nearWalk = false;
+          for (let dz = -1; dz <= 1 && !nearWalk; dz++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = x + dx, nz = z + dz;
+              if (nx >= 0 && nx < cols && nz >= 0 && nz < rows) {
+                const g = this.grid[nz][nx];
+                if (g === 0 || g === 2) { nearWalk = true; break; }
+              }
+            }
+          }
+          if (nearWalk) this.grid[z][x] = 1;
+        }
+      }
+    }
+
+    // 6. 3D 校园场景对象
     if (!this.floorMesh) {
-      const floorCanvas = document.createElement('canvas');
-      floorCanvas.width = 256; floorCanvas.height = 256;
-      const fctx = floorCanvas.getContext('2d');
-      fctx.fillStyle = '#9a9080';
-      fctx.fillRect(0, 0, 256, 256);
-      fctx.strokeStyle = 'rgba(0,0,0,0.12)';
-      fctx.lineWidth = 2;
-      fctx.strokeRect(0, 0, 256, 256);
-      const floorTex = new THREE.CanvasTexture(floorCanvas);
-      floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-      floorTex.repeat.set(cols / 2, rows / 2);
-
+      const tex = this.makeFloorTexture(THREE, cols, rows);
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(cols * cs, rows * cs),
-        new THREE.MeshLambertMaterial({ map: floorTex })
+        new THREE.MeshLambertMaterial({ map: tex })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(cols * cs / 2, 0, rows * cs / 2);
@@ -135,11 +468,10 @@ class Game {
       this.floorMesh = floor;
     }
 
-    // 室内天花板
     if (!this.ceilingMesh) {
       const ceil = new THREE.Mesh(
         new THREE.PlaneGeometry(cols * cs, rows * cs),
-        new THREE.MeshLambertMaterial({ color: 0xe7e1d0, side: THREE.DoubleSide })
+        new THREE.MeshLambertMaterial({ color: 0xf7f9fc, side: THREE.DoubleSide })
       );
       ceil.rotation.x = Math.PI / 2;
       ceil.position.set(cols * cs / 2, wallH, rows * cs / 2);
@@ -147,63 +479,6 @@ class Game {
       this.ceilingMesh = ceil;
     }
 
-    for (let i = 0; i < cols; i++) { this.grid[0][i] = 1; this.grid[rows - 1][i] = 1; }
-    for (let j = 0; j < rows; j++) { this.grid[j][0] = 1; this.grid[j][cols - 1] = 1; }
-
-    const corridorSet = new Set();
-    const markCorridor = (x, z) => {
-      if (x > 1 && x < cols - 2 && z > 1 && z < rows - 2) {
-        this.grid[z][x] = 0;
-        corridorSet.add(`${x},${z}`);
-      }
-    };
-
-    const hCorridors = [8, 23, 38];
-    const vCorridors = [8, 25, 42, 55];
-
-    for (const hc of hCorridors) {
-      for (let x = 2; x < cols - 2; x++) {
-        for (let dz = 0; dz < 3; dz++) markCorridor(x, hc + dz);
-      }
-    }
-    for (const vc of vCorridors) {
-      for (let z = 2; z < rows - 2; z++) {
-        for (let dx = 0; dx < 3; dx++) markCorridor(vc + dx, z);
-      }
-    }
-
-    const rooms = [];
-    const hBands = [[2, 7], [11, 22], [26, 37], [41, rows - 3]];
-    const vBands = [[2, 7], [11, 24], [28, 41], [45, 54], [58, cols - 3]];
-
-    for (let bi = 0; bi < vBands.length; bi++) {
-      for (let bj = 0; bj < hBands.length; bj++) {
-        const rx1 = vBands[bi][0], rx2 = vBands[bi][1];
-        const rz1 = hBands[bj][0], rz2 = hBands[bj][1];
-        if (rx2 - rx1 < 4 || rz2 - rz1 < 4) continue;
-
-        const roomType = rng() < 0.3 ? 'office' : 'classroom';
-        rooms.push({ rx1, rz1, rx2, rz2, type: roomType });
-
-        const doorX = Math.floor((rx1 + rx2) / 2);
-        const doorZ = Math.floor((rz1 + rz2) / 2);
-        for (let x = rx1; x <= rx2; x++) {
-          if (Math.abs(x - doorX) > 1) { this.grid[rz1][x] = 1; this.grid[rz2][x] = 1; }
-        }
-        for (let z = rz1; z <= rz2; z++) {
-          if (Math.abs(z - doorZ) > 1) { this.grid[z][rx1] = 1; this.grid[z][rx2] = 1; }
-        }
-
-        const step = roomType === 'office' ? 3 : 2;
-        for (let x = rx1 + 2; x <= rx2 - 2; x += step) {
-          for (let z = rz1 + 2; z <= rz2 - 2; z += step) {
-            if (rng() < 0.65) this.grid[z][x] = 2;
-          }
-        }
-      }
-    }
-
-    // 统计墙与课桌数量
     const wallCells = [];
     const deskCells = [];
     for (let z = 0; z < rows; z++) {
@@ -213,12 +488,11 @@ class Game {
       }
     }
 
-    // InstancedMesh 合批生成墙与课桌（手机端 2 个 draw call）
     const dummy = new THREE.Object3D();
 
     if (wallCells.length > 0) {
       const wallGeo = new THREE.BoxGeometry(cs, wallH, cs);
-      const wallMat = new THREE.MeshLambertMaterial({ color: 0xd6cdb6 });
+      const wallMat = new THREE.MeshLambertMaterial({ color: 0xf2f1ec });
       const inst = new THREE.InstancedMesh(wallGeo, wallMat, wallCells.length);
       for (let i = 0; i < wallCells.length; i++) {
         const [x, z] = wallCells[i];
@@ -231,15 +505,27 @@ class Game {
       inst.instanceMatrix.needsUpdate = true;
       this.scene.add(inst);
       this.wallInst = inst;
+
+      const dadoGeo = new THREE.BoxGeometry(cs + 0.04, 1.15, cs + 0.04);
+      const dadoMat = new THREE.MeshLambertMaterial({ color: 0x7fbf9a });
+      const dadoInst = new THREE.InstancedMesh(dadoGeo, dadoMat, wallCells.length);
+      for (let i = 0; i < wallCells.length; i++) {
+        const [x, z] = wallCells[i];
+        dummy.position.set(x * cs + cs / 2, 0.575, z * cs + cs / 2);
+        dummy.updateMatrix();
+        dadoInst.setMatrixAt(i, dummy.matrix);
+      }
+      dadoInst.instanceMatrix.needsUpdate = true;
+      this.decorGroup.add(dadoInst);
     }
 
     if (deskCells.length > 0) {
-      const deskGeo = new THREE.BoxGeometry(cs * 0.72, 1.1, cs * 0.72);
-      const deskMat = new THREE.MeshLambertMaterial({ color: 0xb08050 });
+      const deskGeo = new THREE.BoxGeometry(cs * 0.7, 0.9, cs * 0.55);
+      const deskMat = new THREE.MeshLambertMaterial({ color: 0xc28e56 });
       const inst = new THREE.InstancedMesh(deskGeo, deskMat, deskCells.length);
       for (let i = 0; i < deskCells.length; i++) {
         const [x, z] = deskCells[i];
-        dummy.position.set(x * cs + cs / 2, 0.55, z * cs + cs / 2);
+        dummy.position.set(x * cs + cs / 2, 0.5, z * cs + cs / 2);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -250,59 +536,147 @@ class Game {
       this.deskInst = inst;
     }
 
-    // 走廊灯板合批
-    const lightPositions = [];
-    for (const hc of hCorridors) {
-      for (let x = 6; x < cols - 4; x += 8) {
-        lightPositions.push([x * cs, wallH - 0.05, (hc + 1.5) * cs]);
+    // 教室黑板、讲台、窗户
+    const blackboardTex = this.makeBlackboardTexture(THREE);
+    const blackboardMat = new THREE.MeshBasicMaterial({ map: blackboardTex });
+    const podiumMat = new THREE.MeshLambertMaterial({ color: 0x9c6b3c });
+    const windowTex = this.makeWindowTexture(THREE);
+    const windowMat = new THREE.MeshBasicMaterial({ map: windowTex });
+
+    for (const rm of rooms) {
+      if (rm.type !== 'classroom') continue;
+      const cx = (rm.rx1 + rm.rx2 + 1) * 0.5 * cs;
+      const cz = (rm.rz1 + rm.rz2 + 1) * 0.5 * cs;
+
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.9), blackboardMat);
+      const podium = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 0.9), podiumMat);
+
+      if (rm.doorSide === 'S') {
+        board.position.set(cx, 2.1, (rm.rz1 + 1) * cs - 0.06);
+        board.rotation.y = 0;
+        podium.position.set(cx, 0.45, (rm.rz1 + 2.0) * cs);
+      } else if (rm.doorSide === 'N') {
+        board.position.set(cx, 2.1, rm.rz2 * cs + 0.06);
+        board.rotation.y = Math.PI;
+        podium.position.set(cx, 0.45, (rm.rz2 - 1.0) * cs);
+      } else if (rm.doorSide === 'E') {
+        board.position.set((rm.rx1 + 1) * cs - 0.06, 2.1, cz);
+        board.rotation.y = Math.PI / 2;
+        podium.position.set((rm.rx1 + 2.0) * cs, 0.45, cz);
+      } else {
+        board.position.set(rm.rx2 * cs + 0.06, 2.1, cz);
+        board.rotation.y = -Math.PI / 2;
+        podium.position.set((rm.rx2 - 1.0) * cs, 0.45, cz);
+      }
+      this.decorGroup.add(board, podium);
+
+      if (rm.doorSide === 'S' || rm.doorSide === 'N') {
+        for (let z = rm.rz1 + 2; z <= rm.rz2 - 2; z += 3) {
+          const winL = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.6), windowMat);
+          winL.position.set((rm.rx1 + 1) * cs - 0.06, 2.0, z * cs);
+          winL.rotation.y = Math.PI / 2;
+          this.decorGroup.add(winL);
+
+          const winR = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.6), windowMat);
+          winR.position.set(rm.rx2 * cs + 0.06, 2.0, z * cs);
+          winR.rotation.y = -Math.PI / 2;
+          this.decorGroup.add(winR);
+        }
+      } else {
+        for (let x = rm.rx1 + 2; x <= rm.rx2 - 2; x += 3) {
+          const winN = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.6), windowMat);
+          winN.position.set(x * cs, 2.0, (rm.rz1 + 1) * cs - 0.06);
+          winN.rotation.y = 0;
+          this.decorGroup.add(winN);
+
+          const winS = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.6), windowMat);
+          winS.position.set(x * cs, 2.0, rm.rz2 * cs + 0.06);
+          winS.rotation.y = Math.PI;
+          this.decorGroup.add(winS);
+        }
       }
     }
-    if (lightPositions.length > 0) {
-      const lightGeo = new THREE.PlaneGeometry(2.4, 1.2);
-      const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffdf0, side: THREE.DoubleSide });
-      const inst = new THREE.InstancedMesh(lightGeo, lightMat, lightPositions.length);
-      for (let i = 0; i < lightPositions.length; i++) {
-        const [lx, ly, lz] = lightPositions[i];
-        dummy.position.set(lx, ly, lz);
-        dummy.rotation.set(Math.PI / 2, 0, 0);
+
+    // 走廊日光灯管
+    const tubePos = [];
+    for (let i = 0; i < corridorCells.length; i += 5) {
+      const c = corridorCells[i];
+      tubePos.push([c.x * cs + cs / 2, wallH - 0.08, c.z * cs + cs / 2]);
+    }
+    if (tubePos.length > 0) {
+      const tubeGeo = new THREE.BoxGeometry(1.5, 0.08, 0.25);
+      const tubeMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const inst = new THREE.InstancedMesh(tubeGeo, tubeMat, tubePos.length);
+      for (let i = 0; i < tubePos.length; i++) {
+        const [tx, ty, tz] = tubePos[i];
+        dummy.position.set(tx, ty, tz);
+        dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         inst.setMatrixAt(i, dummy.matrix);
       }
       inst.instanceMatrix.needsUpdate = true;
-      this.scene.add(inst);
-      this.lightInst = inst;
+      this.decorGroup.add(inst);
+    }
+
+    // 走廊宣传栏
+    const bulletinMat = new THREE.MeshBasicMaterial({ map: this.makeBulletinTexture(THREE) });
+    let bulletinCount = 0;
+    for (let i = 10; i < corridorCells.length && bulletinCount < 6; i += 25) {
+      const c = corridorCells[i];
+      if (c.z > 1 && this.grid[c.z - 1][c.x] === 1) {
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), bulletinMat);
+        b.position.set(c.x * cs + cs / 2, 1.9, c.z * cs - 0.06);
+        b.rotation.y = 0;
+        this.decorGroup.add(b);
+        bulletinCount++;
+      } else if (c.z < rows - 2 && this.grid[c.z + 1][c.x] === 1) {
+        const b = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), bulletinMat);
+        b.position.set(c.x * cs + cs / 2, 1.9, (c.z + 1) * cs + 0.06);
+        b.rotation.y = Math.PI;
+        this.decorGroup.add(b);
+        bulletinCount++;
+      }
     }
 
     this.pathfinder = new Pathfinder(this.grid, cs);
 
-    const corridorCells = Array.from(corridorSet).map((s) => s.split(',').map(Number));
+    // 出生点、座位、道具
     const pickCorridor = () => {
       const c = corridorCells[Math.floor(rng() * corridorCells.length)];
-      return { x: c[0] * cs + cs / 2, z: c[1] * cs + cs / 2 };
+      return { x: c.x * cs + cs / 2, z: c.z * cs + cs / 2 };
     };
+
     this.chaserSpawn = pickCorridor();
-    this.playerSpawn = pickCorridor();
+    let bestPos = this.chaserSpawn, bestDist = -1;
+    for (let i = 0; i < 25; i++) {
+      const p = pickCorridor();
+      const d = Math.hypot(p.x - this.chaserSpawn.x, p.z - this.chaserSpawn.z);
+      if (d > bestDist) { bestDist = d; bestPos = p; }
+    }
+    this.playerSpawn = bestPos;
 
     const classRooms = rooms.filter((r) => r.type === 'classroom');
-    let seatCell = { x: 15, z: 15 };
     if (classRooms.length > 0) {
       const rm = classRooms[Math.floor(rng() * classRooms.length)];
-      seatCell = { x: Math.floor((rm.rx1 + rm.rx2) / 2), z: Math.floor((rm.rz1 + rm.rz2) / 2) };
+      const sx = Math.floor((rm.rx1 + rm.rx2) / 2);
+      const sz = Math.floor((rm.rz1 + rm.rz2) / 2);
       for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
-          if (this.grid[seatCell.z + dz] && this.grid[seatCell.z + dz][seatCell.x + dx] === 2) {
-            this.grid[seatCell.z + dz][seatCell.x + dx] = 0;
-          }
+          const nx = sx + dx, nz = sz + dz;
+          if (this.grid[nz] && this.grid[nz][nx] === 2) this.grid[nz][nx] = 0;
         }
       }
+      if (this.grid[sz][sx] !== 0) this.grid[sz][sx] = 0;
+      this.seatPos = { x: sx * cs + cs / 2, z: sz * cs + cs / 2 };
+    } else {
+      this.seatPos = pickCorridor();
     }
-    this.seatPos = { x: seatCell.x * cs + cs / 2, z: seatCell.z * cs + cs / 2 };
 
     if (this.goalMesh) this.scene.remove(this.goalMesh);
     this.goalMesh = new THREE.Mesh(
       new THREE.RingGeometry(1.3, 2.0, 24),
-      new THREE.MeshBasicMaterial({ color: 0x1fbf7a, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      new THREE.MeshBasicMaterial({ color: 0x1fbf7a, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
     );
     this.goalMesh.rotation.x = -Math.PI / 2;
     this.goalMesh.position.set(this.seatPos.x, 0.08, this.seatPos.z);
@@ -438,7 +812,7 @@ class Game {
       });
     }
 
-    this.toast('室内校园已生成！');
+    this.toast('校园已生成！');
   }
 
   spawnRemotePlayer(id, data) {
@@ -900,7 +1274,6 @@ class Game {
         if (t) {
           const d = Math.hypot(this.player.group.position.x - t.group.position.x, this.player.group.position.z - t.group.position.z);
           $('target-tip').textContent = d < 3.2 ? '👊 就在眼前！按攻击键揍他！' : `👀 寻找走廊里的杨承谕 (${d.toFixed(1)}m)`;
-          t.updateAnim(dt, false, false, this.buffStun > 0, this.buffSlow > 0);
         }
       } else if (this.chaseStarted) {
         const ds = Math.hypot(this.player.group.position.x - this.seatPos.x, this.player.group.position.z - this.seatPos.z);
@@ -948,8 +1321,9 @@ class Game {
         }
       }
 
-      if (chaserTarget) {
-        chaserTarget.updateAnim(dt, this.chaseStarted, this.chaseStarted, this.buffStun > 0, this.buffSlow > 0);
+      const tAnim = this.humanYCY || this.aiChaser;
+      if (tAnim) {
+        tAnim.updateAnim(dt, this.chaseStarted, this.chaseStarted, this.buffStun > 0, this.buffSlow > 0);
       }
     } else {
       for (const id in this.remoteEntities) {

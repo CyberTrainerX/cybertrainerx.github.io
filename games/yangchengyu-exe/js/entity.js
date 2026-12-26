@@ -82,7 +82,7 @@ export class StickEntity {
     const ctx = this.nameCtx;
     ctx.clearRect(0, 0, 256, 96);
     const label = this.isChaser ? (state === 'wake' ? '快跑！！！' : '杨承谕') : this.name;
-    const col = state === 'wake' ? '#ffd24a' : (state === 'chase' ? '#ff4757' : (this.isChaser ? '#8fa0c8' : '#4af0b0'));
+    const col = state === 'wake' ? '#ffd24a' : (state === 'chase' ? '#ff4757' : (this.isChaser ? '#8fa0c8' : '#2ecc71'));
 
     ctx.font = '900 42px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textAlign = 'center';
@@ -127,7 +127,7 @@ export class StickEntity {
     mesh.quaternion.setFromUnitVectors(this._up, this._dir);
   }
 
-  // 全部使用 group 局部坐标（局部 +Z 为前方，局部 +X 为右方），避免与世界坐标叠加翻倍
+  // 严格使用 group 局部坐标 (0,0,0)，不再叠加世界坐标
   updateAnim(dt, moving, awake = false, stunned = false, slowed = false) {
     const prevAwake = this.awake;
     this.awake = awake;
@@ -148,10 +148,9 @@ export class StickEntity {
       ? Math.abs(Math.sin(this.phase * 1.9)) * 0.52
       : 0;
 
-    const jx = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.1 : 0;
-    const jz = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.1 : 0;
+    const jx = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.08 : 0;
+    const jz = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.08 : 0;
 
-    // 局部基准坐标（不再叠加 group 的世界 x/z）
     const bx = jx, bz = jz;
     const hipY = 0.95 + bob;
     const shY = 1.50 + bob;
