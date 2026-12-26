@@ -8,35 +8,21 @@ export class StickEntity {
     this.group = new THREE.Group();
     this.phase = Math.random() * 6;
     this.awake = false;
-
     this._dir = new THREE.Vector3();
     this._mid = new THREE.Vector3();
     this._up = new THREE.Vector3(0, 1, 0);
-
     scene.add(this.group);
     this.build();
   }
 
   build() {
     const THREE = window.THREE;
-    this.bodyMat = new THREE.MeshBasicMaterial({
-      color: 0x5f6b8c,
-      transparent: this.isGhost,
-      opacity: this.isGhost ? 0.55 : 1,
-      depthTest: !this.isGhost
-    });
-    this.headMat = new THREE.MeshBasicMaterial({
-      color: 0x7b87a8,
-      transparent: this.isGhost,
-      opacity: this.isGhost ? 0.65 : 1,
-      depthTest: !this.isGhost
-    });
+    this.bodyMat = new THREE.MeshBasicMaterial({ color: 0x5f6b8c, transparent: this.isGhost, opacity: this.isGhost ? 0.55 : 1, depthTest: !this.isGhost });
+    this.headMat = new THREE.MeshBasicMaterial({ color: 0x7b87a8, transparent: this.isGhost, opacity: this.isGhost ? 0.65 : 1, depthTest: !this.isGhost });
     this.eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: !this.isGhost });
     this.eyeBlackMat = new THREE.MeshBasicMaterial({ color: 0x111111, depthTest: !this.isGhost });
-
     const segGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
     const torsoGeo = new THREE.CylinderGeometry(1.6, 1.6, 1, 6);
-
     this.segTorso = new THREE.Mesh(torsoGeo, this.bodyMat);
     this.segHipL = new THREE.Mesh(segGeo, this.bodyMat);
     this.segHipR = new THREE.Mesh(segGeo, this.bodyMat);
@@ -45,18 +31,12 @@ export class StickEntity {
     this.segArmL = new THREE.Mesh(segGeo, this.bodyMat);
     this.segArmR = new THREE.Mesh(segGeo, this.bodyMat);
     this.segNeck = new THREE.Mesh(segGeo, this.headMat);
-
     this.head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), this.headMat);
     this.eyeW1 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), this.eyeWhiteMat);
     this.eyeW2 = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), this.eyeWhiteMat);
     this.eyeB1 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), this.eyeBlackMat);
     this.eyeB2 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), this.eyeBlackMat);
-
-    this.group.add(
-      this.segTorso, this.segHipL, this.segHipR, this.segLegL, this.segLegR,
-      this.segArmL, this.segArmR, this.segNeck, this.head,
-      this.eyeW1, this.eyeW2, this.eyeB1, this.eyeB2
-    );
+    this.group.add(this.segTorso, this.segHipL, this.segHipR, this.segLegL, this.segLegR, this.segArmL, this.segArmR, this.segNeck, this.head, this.eyeW1, this.eyeW2, this.eyeB1, this.eyeB2);
 
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 96;
@@ -68,13 +48,9 @@ export class StickEntity {
     this.nameSprite.scale.set(1.9, 0.72, 1);
     this.nameSprite.renderOrder = 999;
     this.group.add(this.nameSprite);
-
     this.drawNamePlate('idle');
     if (this.isGhost) {
-      this.group.traverse((o) => {
-        if (o.material) o.material.depthTest = false;
-        o.renderOrder = 998;
-      });
+      this.group.traverse((o) => { if (o.material) o.material.depthTest = false; o.renderOrder = 998; });
     }
   }
 
@@ -83,18 +59,14 @@ export class StickEntity {
     ctx.clearRect(0, 0, 256, 96);
     const label = this.isChaser ? (state === 'wake' ? '快跑！！！' : '杨承谕') : this.name;
     const col = state === 'wake' ? '#ffd24a' : (state === 'chase' ? '#ff4757' : (this.isChaser ? '#8fa0c8' : '#2ecc71'));
-
     ctx.font = '900 42px "PingFang SC","Microsoft YaHei",sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(label).width;
     const pw = tw + 36, ph = 58, rr = 16;
     const bx = 128 - pw / 2, by = 19;
-
     ctx.fillStyle = 'rgba(0,0,0,0.68)';
     ctx.beginPath();
-    ctx.moveTo(bx + rr, by);
-    ctx.lineTo(bx + pw - rr, by);
+    ctx.moveTo(bx + rr, by); ctx.lineTo(bx + pw - rr, by);
     ctx.quadraticCurveTo(bx + pw, by, bx + pw, by + rr);
     ctx.lineTo(bx + pw, by + ph - rr);
     ctx.quadraticCurveTo(bx + pw, by + ph, bx + pw - rr, by + ph);
@@ -102,9 +74,7 @@ export class StickEntity {
     ctx.quadraticCurveTo(bx, by + ph, bx, by + ph - rr);
     ctx.lineTo(bx, by + rr);
     ctx.quadraticCurveTo(bx, by, bx + rr, by);
-    ctx.closePath();
-    ctx.fill();
-
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = col;
     ctx.fillText(label, 128, 49);
     this.nameTex.needsUpdate = true;
@@ -112,8 +82,7 @@ export class StickEntity {
 
   setPos(x, z) {
     if (typeof x !== 'number' || typeof z !== 'number' || isNaN(x) || isNaN(z)) return;
-    this.group.position.x = x;
-    this.group.position.z = z;
+    this.group.position.x = x; this.group.position.z = z;
   }
 
   setSegment(mesh, ax, ay, az, bx, by, bz) {
@@ -127,47 +96,30 @@ export class StickEntity {
     mesh.quaternion.setFromUnitVectors(this._up, this._dir);
   }
 
-  // 严格使用 group 局部坐标 (0,0,0)，不再叠加世界坐标
   updateAnim(dt, moving, awake = false, stunned = false, slowed = false) {
     const prevAwake = this.awake;
     this.awake = awake;
-
     if (stunned) this.phase += dt * 26;
     else if (awake || moving) this.phase += dt * (slowed ? 6 : 11);
     else this.phase += dt * 1.4;
 
-    const sw = (stunned || !awake)
-      ? Math.sin(this.phase * (stunned ? 3 : 0.6)) * 0.18
-      : Math.sin(this.phase) * 0.42;
-    const sw2 = (stunned || !awake)
-      ? Math.sin(this.phase * (stunned ? 3 : 0.6) + Math.PI) * 0.18
-      : Math.sin(this.phase + Math.PI) * 0.42;
-
+    const sw = (stunned || !awake) ? Math.sin(this.phase * (stunned ? 3 : 0.6)) * 0.18 : Math.sin(this.phase) * 0.42;
+    const sw2 = (stunned || !awake) ? Math.sin(this.phase * (stunned ? 3 : 0.6) + Math.PI) * 0.18 : Math.sin(this.phase + Math.PI) * 0.42;
     const bob = (!awake && !stunned) ? 0 : Math.abs(Math.sin(this.phase)) * 0.06;
-    const wave = (awake && this.isChaser && !stunned)
-      ? Math.abs(Math.sin(this.phase * 1.9)) * 0.52
-      : 0;
-
+    const wave = (awake && this.isChaser && !stunned) ? Math.abs(Math.sin(this.phase * 1.9)) * 0.52 : 0;
     const jx = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.08 : 0;
     const jz = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.08 : 0;
 
     const bx = jx, bz = jz;
-    const hipY = 0.95 + bob;
-    const shY = 1.50 + bob;
-    const headY = 1.84 + bob;
-
+    const hipY = 0.95 + bob, shY = 1.50 + bob, headY = 1.84 + bob;
     const hipLX = bx - 0.12, hipLZ = bz;
     const hipRX = bx + 0.12, hipRZ = bz;
-
     const footLX = bx - 0.16, footLZ = bz + sw * 0.42;
     const footRX = bx + 0.16, footRZ = bz + sw2 * 0.42;
-
     const shLX = bx - 0.23, shLZ = bz;
     const shRX = bx + 0.23, shRZ = bz;
-
     const handLX = bx - 0.34, handLZ = bz + sw2 * 0.28;
     const handLY = shY + 0.08 + wave;
-
     const handRX = bx + 0.34, handRZ = bz + sw * 0.28;
     const handRY = shY + 0.08 + wave;
 
@@ -200,7 +152,6 @@ export class StickEntity {
       this.eyeB1.position.set(bx - 0.09, headY + 0.02, bz + 0.23);
       this.eyeB2.position.set(bx + 0.09, headY + 0.02, bz + 0.23);
     }
-
     this.nameSprite.position.set(bx, headY + 0.58, bz);
 
     let bodyCol = 0x4af0b0, headCol = 0x7b87a8;
@@ -215,20 +166,14 @@ export class StickEntity {
     }
     this.bodyMat.color.setHex(bodyCol);
     this.headMat.color.setHex(headCol);
-
-    if (prevAwake !== awake || stunned) {
-      this.drawNamePlate(stunned ? 'wake' : (awake && this.isChaser ? 'chase' : 'idle'));
-    }
+    if (prevAwake !== awake || stunned) this.drawNamePlate(stunned ? 'wake' : (awake && this.isChaser ? 'chase' : 'idle'));
   }
 
   dispose() {
     this.scene.remove(this.group);
     this.group.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
-      if (o.material) {
-        if (o.material.map) o.material.map.dispose();
-        o.material.dispose();
-      }
+      if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
     });
   }
 }
@@ -236,20 +181,14 @@ export class StickEntity {
 export class EmojiItem {
   constructor(scene, type, x, z, id) {
     const THREE = window.THREE;
-    this.scene = scene;
-    this.type = type;
-    this.id = id;
+    this.scene = scene; this.type = type; this.id = id;
     this.pos = new THREE.Vector3(x, 1.1, z);
-
     const emojiMap = { shoes: '👟', flash: '💥', trap: '🐌', gun: '🔫' };
     const canvas = document.createElement('canvas');
     canvas.width = 128; canvas.height = 128;
     const ctx = canvas.getContext('2d');
-    ctx.font = '88px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    ctx.font = '88px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(emojiMap[type] || '❓', 64, 68);
-
     this.tex = new THREE.CanvasTexture(canvas);
     this.mat = new THREE.SpriteMaterial({ map: this.tex, transparent: true, depthTest: true });
     this.sprite = new THREE.Sprite(this.mat);
@@ -263,12 +202,10 @@ export class EmojiItem {
     this.ring.position.set(x, 0.06, z);
     scene.add(this.ring);
   }
-
   update(t) {
     this.sprite.position.y = 1.1 + Math.sin(t * 3 + this.pos.x) * 0.14;
     this.ring.rotation.z = t * 1.5;
   }
-
   dispose() {
     this.scene.remove(this.sprite);
     this.scene.remove(this.ring);
