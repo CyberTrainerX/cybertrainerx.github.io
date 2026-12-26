@@ -4,17 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <title>杨承谕.exe</title>
-  <link rel="stylesheet" href="./style.css">
-  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js"></script>
+  <link rel="stylesheet" href="./style.css?v=8">
   <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+    { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
   </script>
 </head>
 <body>
   <div id="error-log" class="hidden"></div>
   <canvas id="game"></canvas>
 
-  <!-- 游戏 HUD -->
   <div id="hud" class="hidden">
     <div id="topbar">
       <div class="hud-box">距上课铃: <span id="timer">等待打醒</span></div>
@@ -29,13 +27,12 @@
     <div id="toast"></div>
   </div>
 
-  <!-- 移动端控制 -->
   <div id="mobile-ui" class="hidden">
     <div id="stick-base"><div id="stick-knob"></div></div>
-    <button id="btn-attack" class="m-btn">👊<small>攻击</small></button>
-    <button id="btn-pick" class="m-btn">🖐<small>拾取</small></button>
-    <button id="btn-use" class="m-btn">🎒<small>使用</small></button>
-    <button id="btn-mirror" class="m-btn">🪞<small>后视</small></button>
+    <button type="button" id="btn-attack" class="m-btn">👊<small>攻击</small></button>
+    <button type="button" id="btn-pick" class="m-btn">🖐<small>拾取</small></button>
+    <button type="button" id="btn-use" class="m-btn">🎒<small>使用</small></button>
+    <button type="button" id="btn-mirror" class="m-btn">🪞<small>后视</small></button>
   </div>
 
   <!-- 登录页 -->
@@ -47,8 +44,8 @@
         <div class="panel-title">输入一个名称以进入</div>
         <input type="text" id="input-name" placeholder="输入玩家昵称" maxlength="10" autocomplete="off">
         <div class="btn-row">
-          <button id="btn-login-mp" class="btn green">联机模式</button>
-          <button id="btn-login-sp" class="btn">单机模式</button>
+          <button type="button" id="btn-login-mp" class="btn green">联机模式</button>
+          <button type="button" id="btn-login-sp" class="btn">单机模式</button>
         </div>
       </div>
     </div>
@@ -60,10 +57,10 @@
       <h1 class="logo">杨承谕.exe</h1>
       <p class="sub" id="menu-user-info">CYX Studio © 2026</p>
       <div class="menu-stack">
-        <button id="btn-m-sp" class="btn">单机模式</button>
-        <button id="btn-m-mp" class="btn green">联机模式</button>
-        <button id="btn-m-more" class="btn purple">更多模式</button>
-        <button id="btn-m-help" class="btn dark">设置 / 帮助</button>
+        <button type="button" id="btn-m-sp" class="btn">单机模式</button>
+        <button type="button" id="btn-m-mp" class="btn green">联机模式</button>
+        <button type="button" id="btn-m-more" class="btn purple">更多模式</button>
+        <button type="button" id="btn-m-help" class="btn dark">设置 / 帮助</button>
       </div>
     </div>
   </div>
@@ -91,7 +88,7 @@
           <p>点了以后免疫大亖</p>
         </div>
       </div>
-      <button id="btn-more-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
+      <button type="button" id="btn-more-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
   </div>
 
@@ -105,7 +102,7 @@
         <p><b>操作：</b>电脑 WASD + 鼠标，空格/J 攻击，E 拾取，Q 使用/投掷，按住 R 后视镜；手机左摇杆 + 右半屏滑视角 + 右下按键。</p>
         <p><b>本尊模式：</b>网址加 <code>?ycymode=1</code> 直接弹窗输密码（默认 123456）。</p>
       </div>
-      <button id="btn-help-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
+      <button type="button" id="btn-help-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
   </div>
 
@@ -115,7 +112,7 @@
       <div class="bigdie">大亖</div>
       <div class="stamp">GAME OVER · 已断连</div>
       <p id="death-reason" class="reason-text">被杨承谕抓到了！</p>
-      <button id="btn-retry-death" class="btn red">重 新 开 始</button>
+      <button type="button" id="btn-retry-death" class="btn red">重 新 开 始</button>
     </div>
   </div>
 
@@ -125,10 +122,122 @@
       <div class="bigwin">安全上课</div>
       <div class="sub">叮咚——你成功坐回了座位</div>
       <p id="win-reason" class="reason-text">你躲过了杨承谕.exe 的追杀。</p>
-      <button id="btn-retry-win" class="btn green">再 玩 一 次</button>
+      <button type="button" id="btn-retry-win" class="btn green">再 玩 一 次</button>
     </div>
   </div>
 
-  <script type="module" src="./js/main.js"></script>
+  <!-- 内联 UI 控制：完全不依赖 3D 引擎，保证按钮 100% 可点 -->
+  <script>
+    (function() {
+      const $ = (id) => document.getElementById(id);
+      const safeGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+      const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+      let currentMode = 'sp';
+      const savedName = safeGet('ycy_player_name');
+      if (savedName && $('input-name')) $('input-name').value = savedName;
+
+      window.__playerName = savedName || '学生';
+      window.__gameMode = currentMode;
+
+      function enterMainMenu(mode) {
+        const input = $('input-name');
+        const name = (input && input.value.trim()) || ('学生' + Math.floor(Math.random() * 900 + 100));
+        safeSet('ycy_player_name', name);
+        currentMode = mode;
+        window.__playerName = name;
+        window.__gameMode = mode;
+        $('menu-user-info').textContent = '当前玩家: ' + name + ' · ' + (mode === 'mp' ? '联机模式' : '单机模式') + ' · CYX Studio © 2026';
+        $('login-screen').classList.add('hidden');
+        $('main-menu').classList.remove('hidden');
+      }
+
+      function launchGame(forceYCY, mode, special) {
+        const useMode = mode || currentMode || 'sp';
+        window.__gameMode = useMode;
+        const name = window.__playerName || '学生';
+
+        if (typeof window.__startThreeGame === 'function') {
+          window.__startThreeGame(name, useMode, !!forceYCY, special || 'normal');
+          return;
+        }
+
+        // 如果 Three.js 模块还在加载，最多等 6 秒
+        let tries = 0;
+        const timer = setInterval(() => {
+          if (typeof window.__startThreeGame === 'function') {
+            clearInterval(timer);
+            window.__startThreeGame(name, useMode, !!forceYCY, special || 'normal');
+          } else if (++tries > 60) {
+            clearInterval(timer);
+            const errEl = $('error-log');
+            if (errEl) {
+              errEl.classList.remove('hidden');
+              errEl.textContent = '⚠️ 3D 引擎模块加载失败，请检查网络或刷新页面。';
+            }
+            alert('3D 引擎加载失败（可能 unpkg CDN 被拦截），请刷新或更换网络后重试。');
+          }
+        }, 100);
+      }
+
+      window.__enterMainMenu = enterMainMenu;
+      window.__launchGame = launchGame;
+
+      // 登录按钮
+      $('btn-login-sp').addEventListener('click', () => enterMainMenu('sp'));
+      $('btn-login-mp').addEventListener('click', () => enterMainMenu('mp'));
+
+      // 主菜单
+      $('btn-m-sp').addEventListener('click', () => launchGame(false, 'sp', 'normal'));
+      $('btn-m-mp').addEventListener('click', () => launchGame(false, 'mp', 'normal'));
+      $('btn-m-more').addEventListener('click', () => {
+        $('main-menu').classList.add('hidden');
+        $('more-menu').classList.remove('hidden');
+      });
+      $('btn-more-back').addEventListener('click', () => {
+        $('more-menu').classList.add('hidden');
+        $('main-menu').classList.remove('hidden');
+      });
+      $('btn-m-help').addEventListener('click', () => {
+        $('main-menu').classList.add('hidden');
+        $('help-menu').classList.remove('hidden');
+      });
+      $('btn-help-back').addEventListener('click', () => {
+        $('help-menu').classList.add('hidden');
+        $('main-menu').classList.remove('hidden');
+      });
+
+      // 更多模式
+      $('mode-ycy').addEventListener('click', () => {
+        if (new URLSearchParams(location.search).get('ycymode') !== '1') {
+          alert('需在网址后加 ?ycymode=1 才能开启本尊模式');
+          return;
+        }
+        const pwd = prompt('请输入本尊模式密码:');
+        if (pwd === '123456') launchGame(true, 'mp', 'ycy');
+        else alert('密码错误');
+      });
+      $('mode-pro').addEventListener('click', () => launchGame(false, currentMode, 'pro'));
+      $('mode-debug').addEventListener('click', () => launchGame(false, currentMode, 'debug'));
+      $('mode-god').addEventListener('click', () => launchGame(false, currentMode, 'god'));
+
+      $('btn-retry-death').addEventListener('click', () => location.reload());
+      $('btn-retry-win').addEventListener('click', () => location.reload());
+
+      $('input-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') enterMainMenu('sp');
+      });
+
+      // ?ycymode=1 自动弹窗
+      if (new URLSearchParams(location.search).get('ycymode') === '1') {
+        setTimeout(() => {
+          const pwd = prompt('检测到 ?ycymode=1，请输入本尊密码:');
+          if (pwd === '123456') launchGame(true, 'mp', 'ycy');
+        }, 300);
+      }
+    })();
+  </script>
+
+  <script type="module" src="./js/main.js?v=8"></script>
 </body>
 </html>
