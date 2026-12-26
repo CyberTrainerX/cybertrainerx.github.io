@@ -14,11 +14,11 @@
   <div id="error-log" class="hidden"></div>
   <canvas id="game"></canvas>
 
-  <!-- 游戏内 HUD -->
+  <!-- 游戏 HUD -->
   <div id="hud" class="hidden">
     <div id="topbar">
-      <div class="hud-box" id="timer-box">距上课铃: <span id="timer">等待打醒</span></div>
-      <div class="hud-box" id="role-box">身份: <span id="role-name">学生</span></div>
+      <div class="hud-box">距上课铃: <span id="timer">等待打醒</span></div>
+      <div class="hud-box">身份: <span id="role-name">逃生学生</span></div>
       <div class="hud-box hidden" id="alive-box">存活玩家: <span id="alive-count">1</span></div>
     </div>
     <div id="inventory"></div>
@@ -38,7 +38,7 @@
     <button id="btn-mirror" class="m-btn">🪞<small>后视</small></button>
   </div>
 
-  <!-- 1. 登录界面 (对应手稿10-1) -->
+  <!-- 登录页 -->
   <div id="login-screen" class="overlay">
     <div class="card">
       <h1 class="logo">欢迎游玩杨承谕！</h1>
@@ -54,7 +54,7 @@
     </div>
   </div>
 
-  <!-- 2. 主菜单 (对应手稿10-2) -->
+  <!-- 主菜单 -->
   <div id="main-menu" class="overlay hidden">
     <div class="card">
       <h1 class="logo">杨承谕.exe</h1>
@@ -68,11 +68,11 @@
     </div>
   </div>
 
-  <!-- 3. 更多模式 (对应手稿10-3，非清新内容) -->
+  <!-- 更多模式 -->
   <div id="more-menu" class="overlay hidden">
     <div class="card">
       <h1 class="logo" style="font-size:32px">更多模式</h1>
-      <p class="sub">（懂得都懂，猎奇/非清新内容）</p>
+      <p class="sub">（非清新 / 猎奇内容）</p>
       <div class="more-grid">
         <div class="mode-item" id="mode-ycy">
           <h3>本尊模式</h3>
@@ -80,7 +80,7 @@
         </div>
         <div class="mode-item" id="mode-pro">
           <h3>专业模式</h3>
-          <p>极致难，全图TNT提示，自由与高难度</p>
+          <p>高难度，全图提示，时间更紧</p>
         </div>
         <div class="mode-item" id="mode-debug">
           <h3>调试模式</h3>
@@ -88,28 +88,28 @@
         </div>
         <div class="mode-item" id="mode-god">
           <h3>无敌模式</h3>
-          <p>点了以后闪避/永不死亡</p>
+          <p>点了以后免疫大亖</p>
         </div>
       </div>
       <button id="btn-more-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
   </div>
 
-  <!-- 4. 设置与帮助 (对应手稿10-4) -->
+  <!-- 设置 / 帮助 -->
   <div id="help-menu" class="overlay hidden">
     <div class="card">
       <h1 class="logo" style="font-size:32px">设置 / 帮助</h1>
       <div class="desc-box">
-        <p><b>基本目标：</b>先冲过去给走廊里的「杨承谕」一拳打醒（3秒缓冲），在上课铃响前跑回教室里的绿色座位光圈。</p>
-        <p><b>道具说明：</b>⚡加速鞋、💥闪光弹(需扔近杨承谕爆闪)、🐌减速陷阱(药水减速)、🔫真理(枪击后杨承谕消失5秒重生)。</p>
-        <p><b>操作：</b>电脑 WASD+鼠标，空格/J攻击，E拾取，Q使用/投掷，按住R后视镜。手机左摇杆+右滑视角+右下按钮。</p>
-        <p><b>本尊模式：</b>仅当网址带 <code>?ycymode=1</code> 时直接弹窗输密码开启。</p>
+        <p><b>玩法：</b>去走廊找到打瞌睡的「杨承谕」揍他一拳，3秒缓冲后他会疯狂追你；在上课铃响前跑回教室里的绿色座位圈即可通关。</p>
+        <p><b>道具：</b>👟加速鞋、💥闪光弹（需对准8米内扔中爆闪）、🐌减速陷阱药水（需扔中）、🔫真理枪（射中杨承谕消失5秒后在走廊重生）。</p>
+        <p><b>操作：</b>电脑 WASD + 鼠标，空格/J 攻击，E 拾取，Q 使用/投掷，按住 R 后视镜；手机左摇杆 + 右半屏滑视角 + 右下按键。</p>
+        <p><b>本尊模式：</b>网址加 <code>?ycymode=1</code> 直接弹窗输密码（默认 123456）。</p>
       </div>
       <button id="btn-help-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
   </div>
 
-  <!-- 5. 大亖界面 (还原Demo) -->
+  <!-- 大亖界面 -->
   <div id="death-card" class="overlay hidden death-bg">
     <div class="card">
       <div class="bigdie">大亖</div>
@@ -119,7 +119,7 @@
     </div>
   </div>
 
-  <!-- 6. 通关界面 (还原Demo) -->
+  <!-- 通关界面 -->
   <div id="win-card" class="overlay hidden win-bg">
     <div class="card">
       <div class="bigwin">安全上课</div>
