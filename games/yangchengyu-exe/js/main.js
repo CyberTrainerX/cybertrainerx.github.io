@@ -2,7 +2,7 @@ import { CONFIG } from './constants.js';
 import { NetworkManager } from './network.js';
 import { Pathfinder } from './pathfinding.js';
 import { StickEntity } from './entity.js';
-import { Campus } from './campus.js';
+import { Campus, mulberry32 } from './campus.js';
 import { BaldiManager } from './baldi.js';
 import { ItemManager } from './items.js';
 
