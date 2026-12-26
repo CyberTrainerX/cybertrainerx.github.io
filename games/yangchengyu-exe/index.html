@@ -4,10 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <title>杨承谕.exe</title>
-  <link rel="stylesheet" href="./style.css?v=8">
-  <script type="importmap">
-    { "imports": { "three": "./libs/three.module.js" } }
-  </script>
+  <link rel="stylesheet" href="./style.css?v=10">
 </head>
 <body>
   <div id="error-log" class="hidden"></div>
@@ -77,7 +74,7 @@
         </div>
         <div class="mode-item" id="mode-pro">
           <h3>专业模式</h3>
-          <p>高难度，全图提示，时间更紧</p>
+          <p>高难度，时间更紧</p>
         </div>
         <div class="mode-item" id="mode-debug">
           <h3>调试模式</h3>
@@ -98,8 +95,8 @@
       <h1 class="logo" style="font-size:32px">设置 / 帮助</h1>
       <div class="desc-box">
         <p><b>玩法：</b>去走廊找到打瞌睡的「杨承谕」揍他一拳，3秒缓冲后他会疯狂追你；在上课铃响前跑回教室里的绿色座位圈即可通关。</p>
-        <p><b>道具：</b>👟加速鞋、💥闪光弹（需对准8米内扔中爆闪）、🐌减速陷阱药水（需扔中）、🔫真理枪（射中杨承谕消失5秒后在走廊重生）。</p>
-        <p><b>操作：</b>电脑 WASD + 鼠标，空格/J 攻击，E 拾取，Q 使用/投掷，按住 R 后视镜；手机左摇杆 + 右半屏滑视角 + 右下按键。</p>
+        <p><b>道具：</b>👟加速鞋、💥闪光弹（对准8米内扔中爆闪）、🐌减速陷阱（扔中药水减速）、🔫真理枪（射中杨承谕消失5秒后在走廊重生）。</p>
+        <p><b>操作：</b>电脑 WASD+鼠标，空格/J攻击，E拾取，Q使用，按住R后视镜；手机左摇杆+右半屏滑视角+右下按键。</p>
         <p><b>本尊模式：</b>网址加 <code>?ycymode=1</code> 直接弹窗输密码（默认 123456）。</p>
       </div>
       <button type="button" id="btn-help-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
@@ -126,7 +123,7 @@
     </div>
   </div>
 
-  <!-- 内联 UI 控制：完全不依赖 3D 引擎，保证按钮 100% 可点 -->
+  <!-- 菜单内联控制：不依赖 3D 引擎，保证手机按钮秒点 -->
   <script>
     (function() {
       const $ = (id) => document.getElementById(id);
@@ -135,10 +132,25 @@
 
       let currentMode = 'sp';
       const savedName = safeGet('ycy_player_name');
-      if (savedName && $('input-name')) $('input-name').value = savedName;
+      if (savedName) $('input-name').value = savedName;
 
       window.__playerName = savedName || '学生';
       window.__gameMode = currentMode;
+      window.__pendingLaunch = null;
+
+      function bindTap(el, fn) {
+        if (!el) return;
+        let last = 0;
+        const run = (e) => {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          const now = Date.now();
+          if (now - last < 260) return;
+          last = now;
+          fn();
+        };
+        el.addEventListener('touchend', run, { passive: false });
+        el.addEventListener('click', run);
+      }
 
       function enterMainMenu(mode) {
         const input = $('input-name');
@@ -162,53 +174,38 @@
           return;
         }
 
-        // 如果 Three.js 模块还在加载，最多等 6 秒
-        let tries = 0;
-        const timer = setInterval(() => {
-          if (typeof window.__startThreeGame === 'function') {
-            clearInterval(timer);
-            window.__startThreeGame(name, useMode, !!forceYCY, special || 'normal');
-          } else if (++tries > 60) {
-            clearInterval(timer);
-            const errEl = $('error-log');
-            if (errEl) {
-              errEl.classList.remove('hidden');
-              errEl.textContent = '⚠️ 3D 引擎模块加载失败，请检查网络或刷新页面。';
-            }
-            alert('3D 引擎加载失败（可能 unpkg CDN 被拦截），请刷新或更换网络后重试。');
-          }
-        }, 100);
+        // 3D 还在本地加载中，排队等待启动
+        window.__pendingLaunch = { name, mode: useMode, forceYCY: !!forceYCY, special: special || 'normal' };
+        const t = $('toast');
+        if (t) { t.textContent = '正在加载本地 3D 引擎...'; t.classList.add('show'); }
       }
 
       window.__enterMainMenu = enterMainMenu;
       window.__launchGame = launchGame;
 
-      // 登录按钮
-      $('btn-login-sp').addEventListener('click', () => enterMainMenu('sp'));
-      $('btn-login-mp').addEventListener('click', () => enterMainMenu('mp'));
+      bindTap($('btn-login-sp'), () => enterMainMenu('sp'));
+      bindTap($('btn-login-mp'), () => enterMainMenu('mp'));
 
-      // 主菜单
-      $('btn-m-sp').addEventListener('click', () => launchGame(false, 'sp', 'normal'));
-      $('btn-m-mp').addEventListener('click', () => launchGame(false, 'mp', 'normal'));
-      $('btn-m-more').addEventListener('click', () => {
+      bindTap($('btn-m-sp'), () => launchGame(false, 'sp', 'normal'));
+      bindTap($('btn-m-mp'), () => launchGame(false, 'mp', 'normal'));
+      bindTap($('btn-m-more'), () => {
         $('main-menu').classList.add('hidden');
         $('more-menu').classList.remove('hidden');
       });
-      $('btn-more-back').addEventListener('click', () => {
+      bindTap($('btn-more-back'), () => {
         $('more-menu').classList.add('hidden');
         $('main-menu').classList.remove('hidden');
       });
-      $('btn-m-help').addEventListener('click', () => {
+      bindTap($('btn-m-help'), () => {
         $('main-menu').classList.add('hidden');
         $('help-menu').classList.remove('hidden');
       });
-      $('btn-help-back').addEventListener('click', () => {
+      bindTap($('btn-help-back'), () => {
         $('help-menu').classList.add('hidden');
         $('main-menu').classList.remove('hidden');
       });
 
-      // 更多模式
-      $('mode-ycy').addEventListener('click', () => {
+      bindTap($('mode-ycy'), () => {
         if (new URLSearchParams(location.search).get('ycymode') !== '1') {
           alert('需在网址后加 ?ycymode=1 才能开启本尊模式');
           return;
@@ -217,12 +214,12 @@
         if (pwd === '123456') launchGame(true, 'mp', 'ycy');
         else alert('密码错误');
       });
-      $('mode-pro').addEventListener('click', () => launchGame(false, currentMode, 'pro'));
-      $('mode-debug').addEventListener('click', () => launchGame(false, currentMode, 'debug'));
-      $('mode-god').addEventListener('click', () => launchGame(false, currentMode, 'god'));
+      bindTap($('mode-pro'), () => launchGame(false, currentMode, 'pro'));
+      bindTap($('mode-debug'), () => launchGame(false, currentMode, 'debug'));
+      bindTap($('mode-god'), () => launchGame(false, currentMode, 'god'));
 
-      $('btn-retry-death').addEventListener('click', () => location.reload());
-      $('btn-retry-win').addEventListener('click', () => location.reload());
+      bindTap($('btn-retry-death'), () => location.reload());
+      bindTap($('btn-retry-win'), () => location.reload());
 
       $('input-name').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') enterMainMenu('sp');
@@ -232,12 +229,100 @@
       if (new URLSearchParams(location.search).get('ycymode') === '1') {
         setTimeout(() => {
           const pwd = prompt('检测到 ?ycymode=1，请输入本尊密码:');
-          if (pwd === '123456') launchGame(true, 'mp', 'ycy');
+          if (pwd === '123456') {
+            window.__playerName = window.__playerName || '杨承谕本尊';
+            launchGame(true, 'mp', 'ycy');
+          }
         }, 300);
       }
     })();
   </script>
 
-  <script type="module" src="./js/main.js?v=8"></script>
+  <!-- 本地 three.js 加载器 + 启动 main.js（零外部 CDN 依赖） -->
+  <script type="module">
+    const CANDIDATES = [
+      './three.min.js',
+      './three.js',
+      './libs/three.min.js',
+      './libs/three.js',
+      './js/three.min.js',
+      './js/three.js',
+      './three.module.js',
+      './libs/three.module.js',
+      './js/three.module.js'
+    ];
+
+    function loadClassicScript(url) {
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = url + '?v=' + Date.now();
+        s.async = true;
+        s.onload = () => resolve(!!(window.THREE && window.THREE.Scene));
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+    }
+
+    async function findAndLoadThree() {
+      if (window.THREE && window.THREE.Scene) return true;
+
+      // 1. 优先 HEAD 探测存在的本地文件，避免手机乱报错
+      for (const url of CANDIDATES) {
+        try {
+          const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+          if (!res.ok) continue;
+
+          // 先试经典脚本（UMD/three.min.js）
+          const okClassic = await loadClassicScript(url);
+          if (okClassic) return true;
+
+          // 再试 ES Module（three.module.js / module 版 three.js）
+          try {
+            const mod = await import(url + '?v=' + Date.now());
+            if (mod && mod.Scene) { window.THREE = mod; return true; }
+          } catch (e) {}
+        } catch (e) {}
+      }
+
+      // 2. 兜底：不探测直接试根目录
+      for (const url of ['./three.js', './three.min.js']) {
+        const ok = await loadClassicScript(url);
+        if (ok) return true;
+        try {
+          const mod = await import(url + '?v=' + Date.now());
+          if (mod && mod.Scene) { window.THREE = mod; return true; }
+        } catch (e) {}
+      }
+
+      return false;
+    }
+
+    function showFatal(msg) {
+      const el = document.getElementById('error-log');
+      if (el) {
+        el.classList.remove('hidden');
+        el.textContent = msg;
+      }
+    }
+
+    (async () => {
+      const ok = await findAndLoadThree();
+      if (!ok) {
+        showFatal('⚠️ 未找到本地 three.js！请把下载好的 three.js 或 three.min.js 放在 index.html 同一目录。');
+        return;
+      }
+
+      try {
+        await import('./js/main.js?v=10');
+        if (window.__pendingLaunch && typeof window.__startThreeGame === 'function') {
+          const p = window.__pendingLaunch;
+          window.__pendingLaunch = null;
+          window.__startThreeGame(p.name, p.mode, p.forceYCY, p.special);
+        }
+      } catch (e) {
+        showFatal('⚠️ 启动 main.js 失败: ' + e.message);
+      }
+    })();
+  </script>
 </body>
 </html>
