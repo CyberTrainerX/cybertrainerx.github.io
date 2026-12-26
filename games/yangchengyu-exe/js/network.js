@@ -1,10 +1,169 @@
+function encodeRemainingLength(len) {
+  const bytes = [];
+  do {
+    let b = len % 128;
+    len = Math.floor(len / 128);
+    if (len > 0) b |= 128;
+    bytes.push(b);
+  } while (len > 0);
+  return bytes;
+}
+
+function strToUtf8(str) {
+  return new TextEncoder().encode(str);
+}
+
+class RawMqttClient {
+  constructor(url, clientId, onConnect, onMessage) {
+    this.url = url;
+    this.clientId = clientId;
+    this.onConnect = onConnect;
+    this.onMessage = onMessage;
+    this.ws = null;
+    this.connected = false;
+    this.closed = false;
+    this.recvBuf = new Uint8Array(0);
+    this.keepTimer = null;
+    this.reconnectTimer = null;
+  }
+
+  connect() {
+    if (this.closed) return;
+    try {
+      this.ws = new WebSocket(this.url, ['mqtt']);
+      this.ws.binaryType = 'arraybuffer';
+
+      this.ws.onopen = () => {
+        this.sendConnectPacket();
+      };
+      this.ws.onmessage = (ev) => {
+        const incoming = new Uint8Array(ev.data);
+        const merged = new Uint8Array(this.recvBuf.length + incoming.length);
+        merged.set(this.recvBuf);
+        merged.set(incoming, this.recvBuf.length);
+        this.recvBuf = merged;
+        this.parsePackets();
+      };
+      this.ws.onerror = () => {};
+      this.ws.onclose = () => {
+        this.connected = false;
+        if (this.keepTimer) { clearInterval(this.keepTimer); this.keepTimer = null; }
+        if (!this.closed) {
+          this.reconnectTimer = setTimeout(() => this.connect(), 2500);
+        }
+      };
+    } catch (e) {
+      if (!this.closed) this.reconnectTimer = setTimeout(() => this.connect(), 2500);
+    }
+  }
+
+  sendConnectPacket() {
+    const cidBytes = strToUtf8(this.clientId);
+    const vh = [
+      0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, // "MQTT"
+      0x04, // 3.1.1
+      0x02, // Clean Session
+      0x00, 0x3c // keepalive 60s
+    ];
+    const payload = [ (cidBytes.length >> 8) & 255, cidBytes.length & 255, ...cidBytes ];
+    const remLen = encodeRemainingLength(vh.length + payload.length);
+    const packet = new Uint8Array([0x10, ...remLen, ...vh, ...payload]);
+    this.ws.send(packet);
+  }
+
+  subscribe(topic) {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    const tBytes = strToUtf8(topic);
+    const payload = [
+      0x00, 0x01, // packetId
+      (tBytes.length >> 8) & 255, tBytes.length & 255, ...tBytes,
+      0x00 // QoS 0
+    ];
+    const remLen = encodeRemainingLength(payload.length);
+    const packet = new Uint8Array([0x82, ...remLen, ...payload]);
+    try { this.ws.send(packet); } catch (e) {}
+  }
+
+  publish(topic, text) {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    const tBytes = strToUtf8(topic);
+    const pBytes = strToUtf8(text);
+    const body = [
+      (tBytes.length >> 8) & 255, tBytes.length & 255, ...tBytes,
+      ...pBytes
+    ];
+    const remLen = encodeRemainingLength(body.length);
+    const packet = new Uint8Array([0x30, ...remLen, ...body]);
+    try { this.ws.send(packet); } catch (e) {}
+  }
+
+  parsePackets() {
+    let offset = 0;
+    const buf = this.recvBuf;
+    while (offset < buf.length) {
+      if (offset + 2 > buf.length) break;
+      const header = buf[offset];
+      let mult = 1, remLen = 0, pos = offset + 1;
+      let completeLen = false;
+      while (pos < buf.length) {
+        const b = buf[pos++];
+        remLen += (b & 127) * mult;
+        if ((b & 128) === 0) { completeLen = true; break; }
+        mult *= 128;
+        if (mult > 128 * 128 * 128) break;
+      }
+      if (!completeLen || pos + remLen > buf.length) break;
+
+      const packet = buf.slice(pos, pos + remLen);
+      offset = pos + remLen;
+      this.handlePacket(header, packet);
+    }
+    this.recvBuf = buf.slice(offset);
+  }
+
+  handlePacket(header, packet) {
+    const type = (header >> 4) & 15;
+    if (type === 2) { // CONNACK
+      this.connected = true;
+      if (this.keepTimer) clearInterval(this.keepTimer);
+      this.keepTimer = setInterval(() => {
+        if (this.ws && this.ws.readyState === 1) {
+          try { this.ws.send(new Uint8Array([0xc0, 0x00])); } catch (e) {}
+        }
+      }, 25000);
+      if (this.onConnect) this.onConnect();
+    } else if (type === 3) { // PUBLISH
+      const qos = (header >> 1) & 3;
+      let pos = 0;
+      const tLen = (packet[pos] << 8) | packet[pos + 1];
+      pos += 2;
+      const topic = new TextDecoder().decode(packet.slice(pos, pos + tLen));
+      pos += tLen;
+      if (qos > 0) pos += 2;
+      const payload = new TextDecoder().decode(packet.slice(pos));
+      if (this.onMessage) this.onMessage(topic, payload);
+    }
+  }
+
+  close() {
+    this.closed = true;
+    if (this.keepTimer) clearInterval(this.keepTimer);
+    if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
+    if (this.ws) {
+      try { this.ws.close(); } catch (e) {}
+      this.ws = null;
+    }
+    this.connected = false;
+  }
+}
+
 export class NetworkManager {
   constructor() {
     this.playerId = 'p_' + Math.random().toString(36).substring(2, 9);
     this.others = {};
-    this.client = null;
+    this.mqtt = null;
     this.bc = null;
-    this.topic = 'ycy_school_v7_room';
+    this.topic = 'ycy_school_v10_room';
     this.connected = false;
     this.currentSeed = null;
     this.hostId = null;
@@ -15,32 +174,17 @@ export class NetworkManager {
     this.onMove = null;
     this.onSeed = null;
     this.onEvent = null;
-  }
 
-  loadMqtt(cb) {
-    if (typeof window.mqtt !== 'undefined') return cb();
-    const urls = [
-      'https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js',
-      'https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js'
-    ];
-    let idx = 0;
-    const tryLoad = () => {
-      if (idx >= urls.length) return;
-      const s = document.createElement('script');
-      s.src = urls[idx++];
-      s.async = true;
-      s.onload = () => cb();
-      s.onerror = () => tryLoad();
-      document.head.appendChild(s);
-    };
-    tryLoad();
+    this._onUnload = () => { this.disconnect(); };
+    window.addEventListener('pagehide', this._onUnload);
+    window.addEventListener('beforeunload', this._onUnload);
   }
 
   connect(name, isYCY, mode = 'mp') {
     if (mode === 'sp') return;
     this.disconnect();
 
-    // 1. 同浏览器标签页极速通道
+    // 1. 同浏览器多标签极速通道
     try {
       if (typeof BroadcastChannel !== 'undefined') {
         this.bc = new BroadcastChannel(this.topic);
@@ -48,31 +192,24 @@ export class NetworkManager {
       }
     } catch (e) {}
 
-    // 2. 异步加载 MQTT 做跨设备联机（加载失败也不影响同浏览器联机）
-    this.loadMqtt(() => {
-      if (!this.bc && typeof window.mqtt === 'undefined') return;
-      try {
-        this.client = window.mqtt.connect('wss://broker.emqx.io:8084/mqtt', {
-          clientId: 'ycy_' + this.playerId + '_' + Date.now(),
-          keepalive: 30,
-          reconnectPeriod: 4000,
-          connectTimeout: 5000,
-          clean: true
-        });
-
-        this.client.on('connect', () => {
+    // 2. 跨设备原生 WebSocket MQTT
+    try {
+      const clientId = 'ycy_' + this.playerId + '_' + Math.floor(Math.random() * 999);
+      this.mqtt = new RawMqttClient(
+        'wss://broker.emqx.io:8084/mqtt',
+        clientId,
+        () => {
           this.connected = true;
-          this.client.subscribe(this.topic);
+          this.mqtt.subscribe(this.topic);
           this.send({ type: 'join', id: this.playerId, name, isYCY, reqState: true });
-        });
-        this.client.on('error', () => {});
-        this.client.on('close', () => { this.connected = false; });
-        this.client.on('message', (topic, payload) => {
+        },
+        (topic, payload) => {
           if (topic !== this.topic) return;
-          try { this.handleMsg(JSON.parse(payload.toString())); } catch (e) {}
-        });
-      } catch (e) {}
-    });
+          try { this.handleMsg(JSON.parse(payload)); } catch (e) {}
+        }
+      );
+      this.mqtt.connect();
+    } catch (e) {}
   }
 
   broadcastSeed(seed, stateSnapshot = null) {
@@ -88,8 +225,8 @@ export class NetworkManager {
     if (this.bc) {
       try { this.bc.postMessage(packet); } catch (e) {}
     }
-    if (this.client && this.client.connected) {
-      try { this.client.publish(this.topic, JSON.stringify(packet)); } catch (e) {}
+    if (this.mqtt && this.mqtt.connected) {
+      try { this.mqtt.publish(this.topic, JSON.stringify(packet)); } catch (e) {}
     }
   }
 
@@ -98,21 +235,22 @@ export class NetworkManager {
       try { this.bc.close(); } catch (e) {}
       this.bc = null;
     }
-    if (this.client) {
+    if (this.mqtt) {
       try {
         this.send({ type: 'leave', id: this.playerId });
-        this.client.end(true);
+        this.mqtt.close();
       } catch (e) {}
-      this.client = null;
+      this.mqtt = null;
     }
     this.connected = false;
   }
 
+  // 600ms 刷掉挂机玩家（切后台时豁免，防误杀）
   checkTimeout() {
     if (typeof document !== 'undefined' && document.hidden) return;
     const now = Date.now();
     for (const id in this.others) {
-      if (now - this.others[id].lastSeen > 800) {
+      if (now - this.others[id].lastSeen > 600) {
         delete this.others[id];
         if (this.onLeave) this.onLeave(id);
       }
