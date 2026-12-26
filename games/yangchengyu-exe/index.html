@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <title>杨承谕.exe</title>
-  <link rel="stylesheet" href="./style.css?v=10">
+  <link rel="stylesheet" href="./style.css?v=12">
 </head>
 <body>
   <div id="error-log" class="hidden"></div>
@@ -12,7 +12,7 @@
 
   <div id="hud" class="hidden">
     <div id="topbar">
-      <div class="hud-box">距上课铃: <span id="timer">等待打醒</span></div>
+      <div class="hud-box">倒计时: <span id="timer">等待打醒</span></div>
       <div class="hud-box">身份: <span id="role-name">逃生学生</span></div>
       <div class="hud-box hidden" id="alive-box">存活玩家: <span id="alive-count">1</span></div>
     </div>
@@ -32,7 +32,6 @@
     <button type="button" id="btn-mirror" class="m-btn">🪞<small>后视</small></button>
   </div>
 
-  <!-- 登录页 -->
   <div id="login-screen" class="overlay">
     <div class="card">
       <h1 class="logo">欢迎游玩杨承谕！</h1>
@@ -48,7 +47,6 @@
     </div>
   </div>
 
-  <!-- 主菜单 -->
   <div id="main-menu" class="overlay hidden">
     <div class="card">
       <h1 class="logo">杨承谕.exe</h1>
@@ -62,48 +60,33 @@
     </div>
   </div>
 
-  <!-- 更多模式 -->
   <div id="more-menu" class="overlay hidden">
     <div class="card">
       <h1 class="logo" style="font-size:32px">更多模式</h1>
-      <p class="sub">（非清新 / 猎奇内容）</p>
-      <div class="more-grid">
-        <div class="mode-item" id="mode-ycy">
-          <h3>本尊模式</h3>
-          <p>需密码，第一视角追杀，透视所有玩家</p>
-        </div>
+      <p class="sub">（仅保留专业模式）</p>
+      <div class="more-grid" style="grid-template-columns:1fr">
         <div class="mode-item" id="mode-pro">
-          <h3>专业模式</h3>
-          <p>高难度，时间更紧</p>
-        </div>
-        <div class="mode-item" id="mode-debug">
-          <h3>调试模式</h3>
-          <p>跑得贼快，测试专用</p>
-        </div>
-        <div class="mode-item" id="mode-god">
-          <h3>无敌模式</h3>
-          <p>点了以后免疫大亖</p>
+          <h3>专业模式（仅单机）</h3>
+          <p>高难度，时间更紧，杨承谕速度更快，不支持联机</p>
         </div>
       </div>
       <button type="button" id="btn-more-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
   </div>
 
-  <!-- 设置 / 帮助 -->
   <div id="help-menu" class="overlay hidden">
     <div class="card">
       <h1 class="logo" style="font-size:32px">设置 / 帮助</h1>
       <div class="desc-box">
-        <p><b>玩法：</b>去走廊找到打瞌睡的「杨承谕」揍他一拳，3秒缓冲后他会疯狂追你；在上课铃响前跑回教室里的绿色座位圈即可通关。</p>
-        <p><b>道具：</b>👟加速鞋、💥闪光弹（对准8米内扔中爆闪）、🐌减速陷阱（扔中药水减速）、🔫真理枪（射中杨承谕消失5秒后在走廊重生）。</p>
-        <p><b>操作：</b>电脑 WASD+鼠标，空格/J攻击，E拾取，Q使用，按住R后视镜；手机左摇杆+右半屏滑视角+右下按键。</p>
-        <p><b>本尊模式：</b>网址加 <code>?ycymode=1</code> 直接弹窗输密码（默认 123456）。</p>
+        <p><b>玩法：</b>去走廊找到打瞌睡的「杨承谕」揍他一拳；在铃声前到达教室绿色座位会触发杨承谕暴走第二阶段（可穿墙），再存活30秒即可通关。</p>
+        <p><b>道具：</b>👟加速鞋、💥闪光弹、🐌减速陷阱、🔫真理枪（命中杨承谕消失5秒）。</p>
+        <p><b>操作：</b>PC WASD+鼠标，空格/J攻击，E拾取，Q使用，按住R后视镜；手机左摇杆+右半屏滑视角+右下按键。</p>
+        <p><b>隐藏入口：</b>本尊模式 <code>?ycymode=1</code>（密码 123456）；调试模式 <code>?dbgmode=1</code>（密码 yangcydbg@2026，单机，加 <code>&baldi=1</code> 启用巴迪老师）。</p>
       </div>
       <button type="button" id="btn-help-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
     </div>
   </div>
 
-  <!-- 大亖界面 -->
   <div id="death-card" class="overlay hidden death-bg">
     <div class="card">
       <div class="bigdie">大亖</div>
@@ -113,17 +96,15 @@
     </div>
   </div>
 
-  <!-- 通关界面 -->
   <div id="win-card" class="overlay hidden win-bg">
     <div class="card">
       <div class="bigwin">安全上课</div>
-      <div class="sub">叮咚——你成功坐回了座位</div>
+      <div class="sub">叮咚——你成功活下来了</div>
       <p id="win-reason" class="reason-text">你躲过了杨承谕.exe 的追杀。</p>
       <button type="button" id="btn-retry-win" class="btn green">再 玩 一 次</button>
     </div>
   </div>
 
-  <!-- 菜单内联控制：不依赖 3D 引擎，保证手机按钮秒点 -->
   <script>
     (function() {
       const $ = (id) => document.getElementById(id);
@@ -164,20 +145,15 @@
         $('main-menu').classList.remove('hidden');
       }
 
-      function launchGame(forceYCY, mode, special) {
+      function launchGame(forceYCY, mode, special, dbgMode) {
         const useMode = mode || currentMode || 'sp';
         window.__gameMode = useMode;
         const name = window.__playerName || '学生';
-
         if (typeof window.__startThreeGame === 'function') {
-          window.__startThreeGame(name, useMode, !!forceYCY, special || 'normal');
+          window.__startThreeGame(name, useMode, !!forceYCY, special || 'normal', !!dbgMode);
           return;
         }
-
-        // 3D 还在本地加载中，排队等待启动
-        window.__pendingLaunch = { name, mode: useMode, forceYCY: !!forceYCY, special: special || 'normal' };
-        const t = $('toast');
-        if (t) { t.textContent = '正在加载本地 3D 引擎...'; t.classList.add('show'); }
+        window.__pendingLaunch = { name, mode: useMode, forceYCY: !!forceYCY, special: special || 'normal', dbgMode: !!dbgMode };
       }
 
       window.__enterMainMenu = enterMainMenu;
@@ -186,8 +162,15 @@
       bindTap($('btn-login-sp'), () => enterMainMenu('sp'));
       bindTap($('btn-login-mp'), () => enterMainMenu('mp'));
 
-      bindTap($('btn-m-sp'), () => launchGame(false, 'sp', 'normal'));
-      bindTap($('btn-m-mp'), () => launchGame(false, 'mp', 'normal'));
+      bindTap($('btn-m-sp'), () => launchGame(false, 'sp', 'normal', false));
+      bindTap($('btn-m-mp'), () => {
+        const params = new URLSearchParams(location.search);
+        if (params.get('ycymode') === '1' || params.get('dbgmode') === '1') {
+          alert('当前隐藏模式不支持联机！');
+          return;
+        }
+        launchGame(false, 'mp', 'normal', false);
+      });
       bindTap($('btn-m-more'), () => {
         $('main-menu').classList.add('hidden');
         $('more-menu').classList.remove('hidden');
@@ -205,18 +188,9 @@
         $('main-menu').classList.remove('hidden');
       });
 
-      bindTap($('mode-ycy'), () => {
-        if (new URLSearchParams(location.search).get('ycymode') !== '1') {
-          alert('需在网址后加 ?ycymode=1 才能开启本尊模式');
-          return;
-        }
-        const pwd = prompt('请输入本尊模式密码:');
-        if (pwd === '123456') launchGame(true, 'mp', 'ycy');
-        else alert('密码错误');
+      bindTap($('mode-pro'), () => {
+        launchGame(false, 'sp', 'pro', false);
       });
-      bindTap($('mode-pro'), () => launchGame(false, currentMode, 'pro'));
-      bindTap($('mode-debug'), () => launchGame(false, currentMode, 'debug'));
-      bindTap($('mode-god'), () => launchGame(false, currentMode, 'god'));
 
       bindTap($('btn-retry-death'), () => location.reload());
       bindTap($('btn-retry-win'), () => location.reload());
@@ -225,39 +199,44 @@
         if (e.key === 'Enter') enterMainMenu('sp');
       });
 
-      // ?ycymode=1 自动弹窗
-      if (new URLSearchParams(location.search).get('ycymode') === '1') {
+      const params = new URLSearchParams(location.search);
+      const isYCYParam = params.get('ycymode') === '1';
+      const isDbgParam = params.get('dbgmode') === '1';
+
+      if (isYCYParam) {
         setTimeout(() => {
-          const pwd = prompt('检测到 ?ycymode=1，请输入本尊密码:');
+          const pwd = prompt('检测到本尊模式，请输入密码:');
           if (pwd === '123456') {
             window.__playerName = window.__playerName || '杨承谕本尊';
-            launchGame(true, 'mp', 'ycy');
+            $('login-screen').classList.add('hidden');
+            $('main-menu').classList.add('hidden');
+            launchGame(true, 'mp', 'ycy', false);
+          } else {
+            alert('密码错误');
           }
-        }, 300);
+        }, 250);
+      } else if (isDbgParam) {
+        setTimeout(() => {
+          const pwd = prompt('检测到调试模式，请输入密码:');
+          if (pwd === 'yangcydbg@2026') {
+            $('login-screen').classList.add('hidden');
+            $('main-menu').classList.add('hidden');
+            launchGame(false, 'sp', 'dbg', true);
+          } else {
+            alert('调试模式密码错误');
+          }
+        }, 250);
       }
     })();
   </script>
-<script type="importmap">
-{
-  "imports": {
-    "three": "./three.module.js"
-  }
-}
-</script>
-  <!-- 本地 three.js 加载器 + 启动 main.js（零外部 CDN 依赖） -->
+
   <script type="module">
     const CANDIDATES = [
-      './three.min.js',
-      './three.js',
-      './libs/three.min.js',
-      './libs/three.js',
-      './js/three.min.js',
-      './js/three.js',
-      './three.module.js',
-      './libs/three.module.js',
-      './js/three.module.js'
+      './three.min.js', './three.js',
+      './libs/three.min.js', './libs/three.js',
+      './js/three.min.js', './js/three.js',
+      './three.module.js', './libs/three.module.js', './js/three.module.js'
     ];
-
     function loadClassicScript(url) {
       return new Promise((resolve) => {
         const s = document.createElement('script');
@@ -268,65 +247,39 @@
         document.head.appendChild(s);
       });
     }
-
     async function findAndLoadThree() {
       if (window.THREE && window.THREE.Scene) return true;
-
-      // 1. 优先 HEAD 探测存在的本地文件，避免手机乱报错
       for (const url of CANDIDATES) {
         try {
           const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
           if (!res.ok) continue;
-
-          // 先试经典脚本（UMD/three.min.js）
           const okClassic = await loadClassicScript(url);
           if (okClassic) return true;
-
-          // 再试 ES Module（three.module.js / module 版 three.js）
           try {
             const mod = await import(url + '?v=' + Date.now());
             if (mod && mod.Scene) { window.THREE = mod; return true; }
           } catch (e) {}
         } catch (e) {}
       }
-
-      // 2. 兜底：不探测直接试根目录
-      for (const url of ['./three.js', './three.min.js']) {
-        const ok = await loadClassicScript(url);
-        if (ok) return true;
-        try {
-          const mod = await import(url + '?v=' + Date.now());
-          if (mod && mod.Scene) { window.THREE = mod; return true; }
-        } catch (e) {}
-      }
-
       return false;
     }
-
-    function showFatal(msg) {
-      const el = document.getElementById('error-log');
-      if (el) {
-        el.classList.remove('hidden');
-        el.textContent = msg;
-      }
-    }
-
     (async () => {
       const ok = await findAndLoadThree();
       if (!ok) {
-        showFatal('⚠️ 未找到本地 three.js！请把下载好的 three.js 或 three.min.js 放在 index.html 同一目录。');
+        const el = document.getElementById('error-log');
+        if (el) { el.classList.remove('hidden'); el.textContent = '⚠️ 未找到本地 three.js！'; }
         return;
       }
-
       try {
-        await import('./js/main.js?v=10');
+        await import('./js/main.js?v=12');
         if (window.__pendingLaunch && typeof window.__startThreeGame === 'function') {
           const p = window.__pendingLaunch;
           window.__pendingLaunch = null;
-          window.__startThreeGame(p.name, p.mode, p.forceYCY, p.special);
+          window.__startThreeGame(p.name, p.mode, p.forceYCY, p.special, p.dbgMode);
         }
       } catch (e) {
-        showFatal('⚠️ 启动 main.js 失败: ' + e.message);
+        const el = document.getElementById('error-log');
+        if (el) { el.classList.remove('hidden'); el.textContent = '⚠️ 启动失败: ' + e.message; }
       }
     })();
   </script>
