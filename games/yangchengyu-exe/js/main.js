@@ -28,7 +28,6 @@ class Game {
   constructor() {
     const THREE = window.THREE;
     this.scene = new THREE.Scene();
-    // 学校蓝天/白云环境，不再是室内后室黄
     this.scene.background = new THREE.Color(0xbfdcff);
     this.scene.fog = new THREE.Fog(0xbfdcff, 60, 140);
 
@@ -71,7 +70,7 @@ class Game {
     this.isYCY = false;
     this.isPlaying = false;
     this.chaseStarted = false;
-    this.timeLeft = 300;
+    this.timeLeft = 90;
     this.seatPos = { x: 0, z: 0 };
     this.chaserSpawn = { x: 0, z: 0 };
     this.playerSpawn = { x: 0, z: 0 };
@@ -93,12 +92,13 @@ class Game {
     this.inventory = [];
     this.attackCooldown = 0;
 
-    this.bindInput();
-    this.animate();
-        // 巴迪老师相关状态
+    // 巴迪老师相关状态
     this.baldi = null;
     this.baldiFrames = [];
+    this.baldiUnit = 2.3 / 240;
     this.baldiAngry = false;
+    this.baldiChasing = false;
+    this.baldiChaseTimer = 0;
     this.baldiQuizActive = false;
     this.baldiQuizStep = 0;
     this.baldiQuizProblems = [];
@@ -108,11 +108,12 @@ class Game {
     this.baldiFrameTimer = 0;
     this.baldiFrameIdx = 0;
     this.baldiAnimPlaying = false;
-    this.baldiPathCooldown = 0;
     this.quizOverlay = null;
+
+    this.bindInput();
+    this.animate();
   }
 
-  // 水磨石格砖地板纹理
   makeFloorTexture(THREE, cols, rows) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 256;
@@ -135,7 +136,6 @@ class Game {
     return tex;
   }
 
-  // 教室蓝地毯纹理（Baldi 风格）
   makeCarpetTexture(THREE, w, d) {
     const c = document.createElement('canvas');
     c.width = 64; c.height = 64;
@@ -150,7 +150,6 @@ class Game {
     return tex;
   }
 
-  // 黑板纹理
   makeBlackboardTexture(THREE) {
     const c = document.createElement('canvas');
     c.width = 512; c.height = 256;
@@ -169,7 +168,6 @@ class Game {
     return new THREE.CanvasTexture(c);
   }
 
-  // 蓝天大窗纹理
   makeWindowTexture(THREE) {
     const c = document.createElement('canvas');
     c.width = 128; c.height = 192;
@@ -192,7 +190,6 @@ class Game {
     return new THREE.CanvasTexture(c);
   }
 
-  // 走廊宣传海报纹理
   makePosterTexture(THREE, title, sub, bgColor) {
     const c = document.createElement('canvas');
     c.width = 256; c.height = 160;
@@ -211,7 +208,6 @@ class Game {
     return new THREE.CanvasTexture(c);
   }
 
-  // 生成非网格校园：连通走廊网络 + 附着教室/办公室
   generateCampus(seed) {
     const THREE = window.THREE;
     const rng = mulberry32(seed);
@@ -265,7 +261,6 @@ class Game {
     const clampZ = (z) => Math.max(6, Math.min(rows - 7, z));
     const clampX = (x) => Math.max(6, Math.min(cols - 7, x));
 
-    // 1. 折线主走廊（类似 Baldi 主通道）
     const z0 = clampZ(Math.floor(rows * 0.45));
     const x1 = Math.floor(cols * 0.3);
     const z1 = clampZ(z0 - 6);
@@ -284,10 +279,8 @@ class Game {
       carveLine(mainPts[i][0], mainPts[i][1], mainPts[i + 1][0], mainPts[i + 1][1], 3);
     }
 
-    // 2. 生成环路与分支走廊，避免死胡同
     const addBranch = (ax, az, bx, bz) => {
       carveLine(ax, az, bx, bz, 3);
-      // 尝试闭合回主走廊形成回路
       const midX = Math.round((ax + bx) / 2);
       const midZ = clampZ(az + (rng() < 0.5 ? -6 : 6));
       carveLine(midX, az, midX, midZ, 3);
@@ -308,7 +301,6 @@ class Game {
       }
     }
 
-    // 3. 附着教室（绿色）和办公室（黄色/红色）到走廊两侧
     const roomUsed = Array.from({ length: rows }, () => Array(cols).fill(false));
     const rooms = [];
 
@@ -316,25 +308,25 @@ class Game {
       const iw = 4 + Math.floor(rng() * 3);
       const id = 4 + Math.floor(rng() * 2);
       let rx1, rx2, rz1, rz2, doorSide;
-      if (dir === 0) { // 北侧
+      if (dir === 0) {
         rx1 = cx - Math.floor(iw / 2);
         rx2 = rx1 + iw + 1;
         rz2 = cz - 1;
         rz1 = rz2 - (id + 1);
         doorSide = 'S';
-      } else if (dir === 1) { // 南侧
+      } else if (dir === 1) {
         rx1 = cx - Math.floor(iw / 2);
         rx2 = rx1 + iw + 1;
         rz1 = cz + 1;
         rz2 = rz1 + (id + 1);
         doorSide = 'N';
-      } else if (dir === 2) { // 西侧
+      } else if (dir === 2) {
         rz1 = cz - Math.floor(id / 2);
         rz2 = rz1 + id + 1;
         rx2 = cx - 1;
         rx1 = rx2 - (iw + 1);
         doorSide = 'E';
-      } else { // 东侧
+      } else {
         rz1 = cz - Math.floor(id / 2);
         rz2 = rz1 + id + 1;
         rx1 = cx + 1;
@@ -354,11 +346,7 @@ class Game {
       const roomType = isClassroom ? 'classroom' : 'office';
       rooms.push({ rx1, rz1, rx2, rz2, type: roomType, doorSide });
 
-      // 房间内部铺地毯（教室蓝地毯，办公室米黄/浅绿）
-      const carpetTex = isClassroom
-        ? this.makeCarpetTexture(THREE, rx2 - rx1, rz2 - rz1)
-        : this.makeCarpetTexture(THREE, rx2 - rx1, rz2 - rz1);
-      if (!isClassroom) carpetTex.repeat.set(rx2 - rx1, rz2 - rz1);
+      const carpetTex = this.makeCarpetTexture(THREE, rx2 - rx1, rz2 - rz1);
       const carpet = new THREE.Mesh(
         new THREE.PlaneGeometry((rx2 - rx1) * cs, (rz2 - rz1) * cs),
         new THREE.MeshLambertMaterial({ map: carpetTex, color: isClassroom ? 0xffffff : 0xf3e6b8 })
@@ -378,7 +366,6 @@ class Game {
         }
       }
 
-      // 开门（朝走廊一侧留 2 格门洞）
       if (doorSide === 'S') {
         const dx = Math.floor((rx1 + rx2) / 2);
         this.grid[rz2][dx] = 0;
@@ -397,7 +384,6 @@ class Game {
         this.grid[dz + 1][rx1] = 0;
       }
 
-      // 教室摆放成排课桌（留过道和讲台）
       if (isClassroom) {
         const ix1 = rx1 + 1, ix2 = rx2 - 1, iz1 = rz1 + 1, iz2 = rz2 - 1;
         for (let z = iz1 + 1; z <= iz2 - 1; z += 2) {
@@ -406,7 +392,6 @@ class Game {
           }
         }
       } else {
-        // 办公室：办公桌 + 文件柜
         for (let z = rz1 + 2; z <= rz2 - 2; z += 3) {
           for (let x = rx1 + 2; x <= rx2 - 2; x += 3) {
             this.grid[z][x] = 2;
@@ -424,7 +409,6 @@ class Game {
       }
     }
 
-    // 未开发区域封墙
     for (let z = 0; z < rows; z++) {
       for (let x = 0; x < cols; x++) {
         if (this.grid[z][x] === 3) {
@@ -443,7 +427,6 @@ class Game {
       }
     }
 
-    // 4. 构建 3D 校园场景
     if (!this.floorMesh) {
       const tex = this.makeFloorTexture(THREE, cols, rows);
       const floor = new THREE.Mesh(
@@ -477,7 +460,6 @@ class Game {
         if (v === 1) wallCells.push([x, z]);
         else if (v === 2) deskCells.push([x, z]);
         else if (v === 0 && corridorSet.has(`${x},${z}`)) {
-          // 走廊两侧贴墙放储物柜
           const hasWallN = z > 1 && this.grid[z - 1][x] === 1;
           const hasWallS = z < rows - 2 && this.grid[z + 1][x] === 1;
           if ((hasWallN || hasWallS) && rng() < 0.38) {
@@ -489,7 +471,6 @@ class Game {
 
     const dummy = new THREE.Object3D();
 
-    // 白色墙体 + 浅蓝色墙裙
     if (wallCells.length > 0) {
       const wallGeo = new THREE.BoxGeometry(cs, wallH, cs);
       const wallMat = new THREE.MeshLambertMaterial({ color: 0xf2f5f8 });
@@ -506,7 +487,6 @@ class Game {
       this.scene.add(inst);
       this.wallInst = inst;
 
-      // 蓝白墙裙（高度 1.2m，经典学校配色）
       const dadoGeo = new THREE.BoxGeometry(cs + 0.04, 1.2, cs + 0.04);
       const dadoMat = new THREE.MeshLambertMaterial({ color: 0x5da4c9 });
       const dadoInst = new THREE.InstancedMesh(dadoGeo, dadoMat, wallCells.length);
@@ -520,7 +500,6 @@ class Game {
       this.decorGroup.add(dadoInst);
     }
 
-    // 木质课桌
     if (deskCells.length > 0) {
       const deskGeo = new THREE.BoxGeometry(cs * 0.72, 0.88, cs * 0.58);
       const deskMat = new THREE.MeshLambertMaterial({ color: 0xd09a62 });
@@ -538,7 +517,6 @@ class Game {
       this.deskInst = inst;
     }
 
-    // 走廊青色/红色储物柜
     if (lockerCells.length > 0) {
       const lockerGeo = new THREE.BoxGeometry(cs * 0.45, 1.8, cs * 0.35);
       const lockerMat = new THREE.MeshLambertMaterial({ color: 0x49aab8 });
@@ -558,7 +536,6 @@ class Game {
       this.lockerInst = inst;
     }
 
-    // 教室黑板、讲台、蓝天窗户
     const blackboardMat = new THREE.MeshBasicMaterial({ map: this.makeBlackboardTexture(THREE) });
     const podiumMat = new THREE.MeshLambertMaterial({ color: 0x9c6b3c });
     const windowMat = new THREE.MeshBasicMaterial({ map: this.makeWindowTexture(THREE) });
@@ -589,7 +566,6 @@ class Game {
         }
         this.decorGroup.add(board, podium);
 
-        // 侧墙大窗
         if (rm.doorSide === 'S' || rm.doorSide === 'N') {
           const zStart = rm.rz1 + 2, zEnd = rm.rz2 - 2;
           for (let z = zStart; z <= zEnd; z += 3) {
@@ -620,7 +596,6 @@ class Game {
       }
     }
 
-    // 走廊日光灯管与彩色海报
     const tubePos = [];
     for (let i = 0; i < corridorCells.length; i += 5) {
       const c = corridorCells[i];
@@ -668,7 +643,6 @@ class Game {
 
     this.pathfinder = new Pathfinder(this.grid, cs);
 
-    // 出生点、终点、道具
     const pickCorridor = () => {
       const c = corridorCells[Math.floor(rng() * corridorCells.length)];
       return { x: c.x * cs + cs / 2, z: c.z * cs + cs / 2 };
@@ -724,7 +698,8 @@ class Game {
       this.worldItems.push(item);
     }
   }
-  // 加载巴迪贴图（bal0待机，bal1~5敲尺）并防拉伸锚定脚底
+
+  // ========== 巴迪老师资源加载与逻辑 ==========
   initBaldiAssets() {
     if (this.baldiFrames.length > 0) return;
     const THREE = window.THREE;
@@ -745,7 +720,7 @@ class Game {
     ctx.fillRect(80, 80, 96, 120);
     const fallbackTex = new THREE.CanvasTexture(canvas);
 
-    this.baldiFrames = urls.map((u, i) => ({
+    this.baldiFrames = urls.map((u) => ({
       tex: fallbackTex,
       sx: 1.25,
       sy: 2.35,
@@ -765,7 +740,6 @@ class Game {
 
           const img = tex.image;
           if (img && img.width && img.height) {
-            // 以 bal0 高度为 2.3 米基准换算统一像素缩放，宽度随原图比例变化，不压扁
             if (idx === 0) {
               this.baldiUnit = 2.3 / img.height;
             }
@@ -790,7 +764,6 @@ class Game {
     if (!f) return;
     this.baldi.sprite.material.map = f.tex;
     this.baldi.sprite.material.needsUpdate = true;
-    // 底部居中锚定，切换不同宽高比位图不鬼畜、不悬空
     this.baldi.sprite.center.set(0.5, 0);
     this.baldi.sprite.scale.set(f.sx, f.sy, 1);
     this.baldi.sprite.position.y = 0;
@@ -820,7 +793,6 @@ class Game {
     this.baldi = { group, sprite };
     this.applyBaldiFrame(0);
 
-    // 找一个远离玩家和杨承谕的走廊点
     const cols = this.cols, rows = this.rows, cs = this.cellSize;
     let bx = this.playerSpawn.x, bz = this.playerSpawn.z;
     for (let tries = 0; tries < 80; tries++) {
@@ -836,6 +808,8 @@ class Game {
 
     group.position.set(bx, 0, bz);
     this.baldiAngry = false;
+    this.baldiChasing = false;
+    this.baldiChaseTimer = 0;
     this.baldiQuizActive = false;
     this.baldiCooldown = 3.0;
     this.baldiPatrolPath = [];
@@ -870,7 +844,7 @@ class Game {
           <div id="baldi-question" style="font-size:28px;font-weight:900;margin-bottom:14px;color:#ffe74a;">1 + 1 = ?</div>
           <input id="baldi-answer" type="number" inputmode="numeric" style="width:100%;padding:10px;border-radius:8px;border:1px solid #555;background:#0e1320;color:#fff;font-size:20px;text-align:center;outline:none;margin-bottom:12px;" placeholder="输入答案">
           <button id="baldi-submit" type="button" style="padding:10px 28px;border-radius:10px;border:none;background:#2ecc71;color:#08140c;font-size:16px;font-weight:800;cursor:pointer;">提交答案</button>
-          <p style="font-size:11px;color:#ff8b95;margin-top:10px;">答错3题变红温，巴迪老师会直接追杀你！</p>
+          <p style="font-size:11px;color:#ff8b95;margin-top:10px;">答错即红温，巴迪老师会直接追杀你！</p>
         </div>
       `;
       document.body.appendChild(div);
@@ -926,6 +900,7 @@ class Game {
     } else {
       this.closeBaldiQuiz();
       this.baldiAngry = true;
+      this.baldiChasing = false;
       this.baldiPatrolPath = [];
       this.toast('❌ 答错了！巴迪老师红温加入追杀！');
       $('shout-box').textContent = '答错了！接受惩罚吧！';
@@ -938,15 +913,19 @@ class Game {
     this.baldiQuizActive = false;
     if (this.quizOverlay) this.quizOverlay.style.display = 'none';
   }
+
   clearEntities() {
-        this.closeBaldiQuiz();
+    this.closeBaldiQuiz();
     if (this.baldi) {
       this.scene.remove(this.baldi.group);
       this.baldi = null;
     }
     this.baldiAngry = false;
+    this.baldiChasing = false;
+    this.baldiChaseTimer = 0;
     this.baldiCooldown = 0;
     this.baldiPatrolPath = [];
+
     if (this.player) { this.player.dispose(); this.player = null; }
     if (this.aiChaser) { this.aiChaser.dispose(); this.aiChaser = null; }
     if (this.humanYCY) { this.humanYCY.dispose(); this.humanYCY = null; }
@@ -983,7 +962,7 @@ class Game {
     this.isYCY = forceYCY || this.specialMode === 'ycy';
     this.isPlaying = true;
     this.chaseStarted = this.isYCY;
-    this.timeLeft = this.specialMode === 'pro' ? 42 : 50;
+    this.timeLeft = this.specialMode === 'pro' ? 80 : 90;
     this.inventory = [];
     this.buffSpeed = 0; this.buffStun = 0; this.buffSlow = 0;
     this.chaserRespawnTimer = 0;
@@ -1041,6 +1020,8 @@ class Game {
       $('target-tip').textContent = '👹 本尊模式：第一视角追杀全部玩家！';
     }
 
+    this.spawnBaldi();
+
     if (this.gameMode === 'mp') {
       this.network.onJoin = (id, data) => this.spawnRemotePlayer(id, data);
       this.network.onMove = (id, data) => this.updateRemotePlayer(id, data);
@@ -1059,7 +1040,7 @@ class Game {
         rot: Number(this.yaw.toFixed(2))
       });
     }
-    this.spawnBaldi();
+
     this.toast('校园已生成！');
   }
 
@@ -1170,7 +1151,7 @@ class Game {
   }
 
   doAttack() {
-    if (!this.isPlaying || this.attackCooldown > 0) return;
+    if (!this.isPlaying || this.attackCooldown > 0 || this.baldiQuizActive) return;
     this.attackCooldown = 0.45;
 
     if (!this.isYCY && !this.chaseStarted) {
@@ -1179,7 +1160,7 @@ class Game {
       const d = Math.hypot(this.player.group.position.x - target.group.position.x, this.player.group.position.z - target.group.position.z);
       if (d < 3.2) {
         this.chaseStarted = true;
-        this.timeLeft = this.specialMode === 'pro' ? 42 : 50;
+        this.timeLeft = this.specialMode === 'pro' ? 80 : 90;
         if (this.goalMesh) this.goalMesh.visible = true;
         this.buffStun = 3.0;
         $('shout-box').textContent = '快跑！！！';
@@ -1205,7 +1186,7 @@ class Game {
   }
 
   tryPickup() {
-    if (!this.isPlaying || this.isYCY) return;
+    if (!this.isPlaying || this.isYCY || this.baldiQuizActive) return;
     if (this.inventory.length >= 3) return this.toast('背包满了！先按使用');
     for (let i = 0; i < this.worldItems.length; i++) {
       const it = this.worldItems[i];
@@ -1235,7 +1216,7 @@ class Game {
   }
 
   useItem() {
-    if (!this.isPlaying || this.isYCY) return;
+    if (!this.isPlaying || this.isYCY || this.baldiQuizActive) return;
     if (this.inventory.length === 0) return this.toast('背包是空的');
     const type = this.inventory.shift();
     this.updateInventoryUI();
@@ -1304,6 +1285,7 @@ class Game {
     });
 
     addEventListener('keydown', (e) => {
+      if (this.baldiQuizActive) return;
       const k = e.key.toLowerCase();
       if (this.keys.hasOwnProperty(k)) this.keys[k] = 1;
       if (k === ' ' || k === 'j') { e.preventDefault(); this.doAttack(); }
@@ -1318,13 +1300,13 @@ class Game {
     });
 
     $('game').addEventListener('click', () => {
-      if (this.isPlaying && !isMobile && !this.pointerLocked) $('game').requestPointerLock();
+      if (this.isPlaying && !this.baldiQuizActive && !isMobile && !this.pointerLocked) $('game').requestPointerLock();
     });
     document.addEventListener('pointerlockchange', () => {
       this.pointerLocked = document.pointerLockElement === $('game');
     });
     addEventListener('mousemove', (e) => {
-      if (this.pointerLocked && this.isPlaying) {
+      if (this.pointerLocked && this.isPlaying && !this.baldiQuizActive) {
         this.yaw -= e.movementX * 0.0023;
         this.pitch = clamp(this.pitch - e.movementY * 0.0023, -1.15, 1.15);
       }
@@ -1342,7 +1324,7 @@ class Game {
     };
 
     window.addEventListener('touchstart', (e) => {
-      if (!this.isPlaying) return;
+      if (!this.isPlaying || this.baldiQuizActive) return;
       for (const t of e.changedTouches) {
         if (t.target.closest && t.target.closest('.m-btn')) continue;
         if (stickId === null && t.clientX < innerWidth * 0.5) {
@@ -1359,7 +1341,7 @@ class Game {
     }, { passive: false });
 
     window.addEventListener('touchmove', (e) => {
-      if (!this.isPlaying) return;
+      if (!this.isPlaying || this.baldiQuizActive) return;
       for (const t of e.changedTouches) {
         if (t.identifier === stickId) {
           e.preventDefault();
@@ -1447,7 +1429,7 @@ class Game {
       }
     }
 
-    if (!this.isYCY && this.chaseStarted) {
+    if (!this.isYCY && this.chaseStarted && !this.baldiQuizActive) {
       this.timeLeft -= dt;
       $('timer').textContent = Math.max(0, this.timeLeft).toFixed(1);
       if (this.timeLeft <= 0) {
@@ -1478,11 +1460,12 @@ class Game {
     if (this.isYCY && this.buffStun > 0) spd = 0;
     if (this.buffSpeed > 0) spd *= 1.7;
     if (!this.isYCY && this.buffSlow > 0) spd *= 0.65;
+    if (this.baldiQuizActive) spd = 0;
 
     let ix = (this.keys.d - this.keys.a) + this.moveInput.x;
     let iy = (this.keys.w - this.keys.s) + this.moveInput.y;
     const len = Math.hypot(ix, iy);
-    if (len > 0.01) {
+    if (len > 0.01 && !this.baldiQuizActive) {
       ix /= Math.max(1, len);
       iy /= Math.max(1, len);
       const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
@@ -1526,14 +1509,14 @@ class Game {
       } else if (this.chaseStarted) {
         const ds = Math.hypot(this.player.group.position.x - this.seatPos.x, this.player.group.position.z - this.seatPos.z);
         $('target-tip').textContent = `🏃 距教室座位 ${ds.toFixed(1)}m | ⏱ ${Math.max(0, this.timeLeft).toFixed(1)}s`;
-        if (ds < 2.2) {
+        if (ds < 2.2 && !this.baldiQuizActive) {
           this.win(`你在上课铃响前回到了教室座位！剩余时间 ${this.timeLeft.toFixed(1)}s`);
           return;
         }
       }
 
       const chaserTarget = this.humanYCY || this.aiChaser;
-      if (this.chaseStarted && chaserTarget && chaserTarget.group.visible && this.buffStun <= 0 && this.chaserRespawnTimer <= 0) {
+      if (this.chaseStarted && chaserTarget && chaserTarget.group.visible && this.buffStun <= 0 && this.chaserRespawnTimer <= 0 && !this.baldiQuizActive) {
         const dx = this.player.group.position.x - chaserTarget.group.position.x;
         const dz = this.player.group.position.z - chaserTarget.group.position.z;
         const dist = Math.hypot(dx, dz);
@@ -1542,9 +1525,8 @@ class Game {
           return;
         }
 
-                if (!this.humanYCY && this.aiChaser) {
+        if (!this.humanYCY && this.aiChaser) {
           const aiSpd = (this.specialMode === 'pro' ? 5.7 : 4.9) * (this.buffSlow > 0 ? 0.45 : 1.0);
-          // 先检查直线能否到达，能直达就绝不绕边
           const clearDirect = this.pathfinder && this.pathfinder.lineClear(
             this.aiChaser.group.position.x, this.aiChaser.group.position.z,
             this.player.group.position.x, this.player.group.position.z
@@ -1598,6 +1580,127 @@ class Game {
         }
       }
     }
+
+    // ========== 巴迪老师更新 ==========
+    if (this.baldi && !this.isYCY) {
+      const bPos = this.baldi.group.position;
+      const pPos = this.player.group.position;
+      const dxP = pPos.x - bPos.x;
+      const dzP = pPos.z - bPos.z;
+      const distP = Math.hypot(dxP, dzP);
+      const canSee = this.pathfinder && this.pathfinder.lineClear(bPos.x, bPos.z, pPos.x, pPos.z);
+
+      if (!this.baldiQuizActive) {
+        if (this.baldiCooldown > 0) this.baldiCooldown -= dt;
+
+        // 1. 看见玩家：开始5秒追踪
+        if (!this.baldiAngry && !this.baldiChasing && this.baldiCooldown <= 0 && distP < 16 && canSee && this.isPlaying) {
+          this.baldiChasing = true;
+          this.baldiChaseTimer = 5.0;
+          this.baldiPatrolPath = [];
+          this.baldiStepTimer = 0;
+          this.toast('⚠️ 巴迪老师发现你了！快跑（5秒未追上会放弃）');
+        }
+
+        // 2. 5秒内追上则出题，没追上取消追踪
+        if (this.baldiChasing) {
+          this.baldiChaseTimer -= dt;
+          if (distP < 2.2 && canSee && this.isPlaying) {
+            this.baldiChasing = false;
+            this.baldiChaseTimer = 0;
+            this.showBaldiQuiz();
+          } else if (this.baldiChaseTimer <= 0) {
+            this.baldiChasing = false;
+            this.baldiCooldown = 2.5;
+            this.baldiPatrolPath = [];
+            this.toast('巴迪老师没追上，返回巡逻了');
+          }
+        }
+
+        // 3. 答错红温抓到大亖
+        if (this.baldiAngry && distP < 1.25 && this.isPlaying) {
+          this.die('被巴迪老师抓住了，直接大亖！');
+          return;
+        }
+
+        // 4. 敲尺步进
+        this.baldiStepTimer -= dt;
+        let stepInterval = 0.62, stepDist = 1.15;
+        if (this.baldiAngry) { stepInterval = 0.34; stepDist = 2.15; }
+        else if (this.baldiChasing) { stepInterval = 0.42; stepDist = 1.55; }
+
+        if (this.baldiStepTimer <= 0) {
+          let targetX = bPos.x, targetZ = bPos.z;
+          let hasTarget = false;
+
+          if (this.baldiAngry || this.baldiChasing) {
+            targetX = pPos.x;
+            targetZ = pPos.z;
+            hasTarget = true;
+          } else {
+            if (!this.baldiPatrolPath || this.baldiPatrolPath.length === 0) {
+              const cs = this.cellSize;
+              for (let tries = 0; tries < 40; tries++) {
+                const rx = (4 + Math.floor(Math.random() * (this.cols - 8))) * cs + cs / 2;
+                const rz = (4 + Math.floor(Math.random() * (this.rows - 8))) * cs + cs / 2;
+                const gx = Math.floor(rx / cs), gz = Math.floor(rz / cs);
+                if (this.grid[gz] && this.grid[gz][gx] === 0) {
+                  const path = this.pathfinder.findPath(bPos.x, bPos.z, rx, rz);
+                  if (path && path.length > 1) {
+                    this.baldiPatrolPath = path;
+                    break;
+                  }
+                }
+              }
+            }
+            if (this.baldiPatrolPath && this.baldiPatrolPath.length > 0) {
+              targetX = this.baldiPatrolPath[0].x;
+              targetZ = this.baldiPatrolPath[0].z;
+              hasTarget = true;
+            }
+          }
+
+          if (hasTarget) {
+            let mx = targetX - bPos.x;
+            let mz = targetZ - bPos.z;
+            const md = Math.hypot(mx, mz);
+            if (md > 0.05) {
+              mx /= md; mz /= md;
+              const moveLen = Math.min(stepDist, md);
+              const nx = bPos.x + mx * moveLen;
+              const nz = bPos.z + mz * moveLen;
+              if (this.canStand(nx, bPos.z)) bPos.x = nx;
+              if (this.canStand(bPos.x, nz)) bPos.z = nz;
+            }
+            if (!this.baldiChasing && !this.baldiAngry && this.baldiPatrolPath && this.baldiPatrolPath.length > 0) {
+              const p0 = this.baldiPatrolPath[0];
+              if (Math.hypot(p0.x - bPos.x, p0.z - bPos.z) < 0.7) {
+                this.baldiPatrolPath.shift();
+              }
+            }
+          }
+
+          this.baldiAnimPlaying = true;
+          this.baldiFrameIdx = 1;
+          this.applyBaldiFrame(1);
+          this.baldiStepTimer = stepInterval;
+        }
+
+        if (this.baldiAnimPlaying) {
+          this.baldiFrameTimer -= dt;
+          if (this.baldiFrameTimer <= 0) {
+            this.baldiFrameTimer = 0.09;
+            this.baldiFrameIdx++;
+            if (this.baldiFrameIdx >= 6) {
+              this.baldiAnimPlaying = false;
+              this.applyBaldiFrame(0);
+            } else {
+              this.applyBaldiFrame(this.baldiFrameIdx);
+            }
+          }
+        }
+      }
+    }
   }
 
   die(reason) {
@@ -1606,6 +1709,7 @@ class Game {
       this.player.setPos(this.playerSpawn.x, this.playerSpawn.z);
       return;
     }
+    this.closeBaldiQuiz();
     this.isPlaying = false;
     if (this.gameMode === 'mp') this.network.disconnect();
     if (document.pointerLockElement) document.exitPointerLock();
@@ -1614,6 +1718,7 @@ class Game {
   }
 
   win(reason) {
+    this.closeBaldiQuiz();
     this.isPlaying = false;
     if (this.gameMode === 'mp') this.network.disconnect();
     if (document.pointerLockElement) document.exitPointerLock();
