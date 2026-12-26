@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { NetworkManager } from './network.js';
 import { Pathfinder } from './pathfinding.js';
 import { StickEntity, EmojiItem } from './entity.js';
@@ -27,9 +26,10 @@ document.body.appendChild(flashDiv);
 
 class Game {
   constructor() {
+    const THREE = window.THREE;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xe7e1d0);
-    this.scene.fog = new THREE.Fog(0xe7e1d0, 34, 95);
+    this.scene.fog = new THREE.Fog(0xe7e1d0, 36, 98);
 
     this.camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.1, 140);
     this.renderer = new THREE.WebGLRenderer({ canvas: $('game'), antialias: false, powerPreference: 'high-performance' });
@@ -50,10 +50,11 @@ class Game {
     this.wallH = 4.2;
 
     this.grid = [];
-    this.walls = [];
+    this.wallInst = null;
+    this.deskInst = null;
+    this.lightInst = null;
     this.floorMesh = null;
     this.ceilingMesh = null;
-    this.lightMeshes = [];
     this.goalMesh = null;
     this.player = null;
     this.aiChaser = null;
@@ -95,16 +96,22 @@ class Game {
   }
 
   generateCampus(seed) {
+    const THREE = window.THREE;
     const rng = mulberry32(seed);
     const cols = this.cols, rows = this.rows, cs = this.cellSize, wallH = this.wallH;
 
-    this.walls.forEach((w) => this.scene.remove(w));
-    this.walls = [];
-    this.lightMeshes.forEach((l) => this.scene.remove(l));
-    this.lightMeshes = [];
+    [this.wallInst, this.deskInst, this.lightInst].forEach((inst) => {
+      if (inst) {
+        this.scene.remove(inst);
+        if (inst.geometry) inst.geometry.dispose();
+        if (inst.material) inst.material.dispose();
+      }
+    });
+    this.wallInst = this.deskInst = this.lightInst = null;
 
     this.grid = Array.from({ length: rows }, () => Array(cols).fill(0));
 
+    // 地板
     if (!this.floorMesh) {
       const floorCanvas = document.createElement('canvas');
       floorCanvas.width = 256; floorCanvas.height = 256;
@@ -120,7 +127,7 @@ class Game {
 
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(cols * cs, rows * cs),
-        new THREE.MeshLambertMaterial({ map: floorTex, color: 0xffffff })
+        new THREE.MeshLambertMaterial({ map: floorTex })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(cols * cs / 2, 0, rows * cs / 2);
@@ -128,6 +135,7 @@ class Game {
       this.floorMesh = floor;
     }
 
+    // 室内天花板
     if (!this.ceilingMesh) {
       const ceil = new THREE.Mesh(
         new THREE.PlaneGeometry(cols * cs, rows * cs),
@@ -195,33 +203,75 @@ class Game {
       }
     }
 
-    const wallGeo = new THREE.BoxGeometry(cs, wallH, cs);
-    const deskGeo = new THREE.BoxGeometry(cs * 0.72, 1.1, cs * 0.72);
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xd6cdb6 });
-    const deskMat = new THREE.MeshLambertMaterial({ color: 0xb08050 });
-
+    // 统计墙与课桌数量
+    const wallCells = [];
+    const deskCells = [];
     for (let z = 0; z < rows; z++) {
       for (let x = 0; x < cols; x++) {
-        if (this.grid[z][x] > 0) {
-          const isWall = this.grid[z][x] === 1;
-          const mesh = new THREE.Mesh(isWall ? wallGeo : deskGeo, isWall ? wallMat : deskMat);
-          mesh.position.set(x * cs + cs / 2, isWall ? wallH / 2 : 0.55, z * cs + cs / 2);
-          this.scene.add(mesh);
-          this.walls.push(mesh);
-        }
+        if (this.grid[z][x] === 1) wallCells.push([x, z]);
+        else if (this.grid[z][x] === 2) deskCells.push([x, z]);
       }
     }
 
-    const lightGeo = new THREE.PlaneGeometry(2.4, 1.2);
-    const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffdf0, side: THREE.DoubleSide });
+    // InstancedMesh 合批生成墙与课桌（手机端 2 个 draw call）
+    const dummy = new THREE.Object3D();
+
+    if (wallCells.length > 0) {
+      const wallGeo = new THREE.BoxGeometry(cs, wallH, cs);
+      const wallMat = new THREE.MeshLambertMaterial({ color: 0xd6cdb6 });
+      const inst = new THREE.InstancedMesh(wallGeo, wallMat, wallCells.length);
+      for (let i = 0; i < wallCells.length; i++) {
+        const [x, z] = wallCells[i];
+        dummy.position.set(x * cs + cs / 2, wallH / 2, z * cs + cs / 2);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      this.scene.add(inst);
+      this.wallInst = inst;
+    }
+
+    if (deskCells.length > 0) {
+      const deskGeo = new THREE.BoxGeometry(cs * 0.72, 1.1, cs * 0.72);
+      const deskMat = new THREE.MeshLambertMaterial({ color: 0xb08050 });
+      const inst = new THREE.InstancedMesh(deskGeo, deskMat, deskCells.length);
+      for (let i = 0; i < deskCells.length; i++) {
+        const [x, z] = deskCells[i];
+        dummy.position.set(x * cs + cs / 2, 0.55, z * cs + cs / 2);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      this.scene.add(inst);
+      this.deskInst = inst;
+    }
+
+    // 走廊灯板合批
+    const lightPositions = [];
     for (const hc of hCorridors) {
       for (let x = 6; x < cols - 4; x += 8) {
-        const lm = new THREE.Mesh(lightGeo, lightMat);
-        lm.rotation.x = Math.PI / 2;
-        lm.position.set(x * cs, wallH - 0.05, (hc + 1.5) * cs);
-        this.scene.add(lm);
-        this.lightMeshes.push(lm);
+        lightPositions.push([x * cs, wallH - 0.05, (hc + 1.5) * cs]);
       }
+    }
+    if (lightPositions.length > 0) {
+      const lightGeo = new THREE.PlaneGeometry(2.4, 1.2);
+      const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffdf0, side: THREE.DoubleSide });
+      const inst = new THREE.InstancedMesh(lightGeo, lightMat, lightPositions.length);
+      for (let i = 0; i < lightPositions.length; i++) {
+        const [lx, ly, lz] = lightPositions[i];
+        dummy.position.set(lx, ly, lz);
+        dummy.rotation.set(Math.PI / 2, 0, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      this.scene.add(inst);
+      this.lightInst = inst;
     }
 
     this.pathfinder = new Pathfinder(this.grid, cs);
@@ -475,6 +525,7 @@ class Game {
   }
 
   spawnProjectileMesh(type) {
+    const THREE = window.THREE;
     const color = type === 'flash' ? 0xffe74a : (type === 'trap' ? 0xb27aff : 0xff4757);
     const mesh = new THREE.Mesh(
       new THREE.SphereGeometry(0.22, 8, 8),
@@ -486,14 +537,7 @@ class Game {
     this.scene.add(mesh);
 
     const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
-    this.projectiles.push({
-      mesh,
-      type,
-      vx: fx * 26,
-      vz: fz * 26,
-      life: 0.55,
-      color
-    });
+    this.projectiles.push({ mesh, type, vx: fx * 26, vz: fz * 26, life: 0.55 });
   }
 
   hideChaserFor5s() {
@@ -531,9 +575,7 @@ class Game {
           const d = Math.hypot(this.player.group.position.x - r.data.x, this.player.group.position.z - r.data.z);
           if (d < 2.2) {
             this.toast('👊 抓住了 ' + r.data.name + '！');
-            if (this.gameMode === 'mp') {
-              this.network.send({ type: 'event', action: 'caught', targetId: id });
-            }
+            if (this.gameMode === 'mp') this.network.send({ type: 'event', action: 'caught', targetId: id });
           }
         }
       }
@@ -625,6 +667,7 @@ class Game {
 
   toast(msg) {
     const t = $('toast');
+    if (!t) return;
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(this.toastTimer);
@@ -723,11 +766,22 @@ class Game {
     window.addEventListener('touchend', endTouch, { passive: false });
     window.addEventListener('touchcancel', endTouch, { passive: false });
 
-    $('btn-attack').ontouchstart = (e) => { e.preventDefault(); this.doAttack(); };
-    $('btn-pick').ontouchstart = (e) => { e.preventDefault(); this.tryPickup(); };
-    $('btn-use').ontouchstart = (e) => { e.preventDefault(); this.useItem(); };
-    $('btn-mirror').ontouchstart = (e) => { e.preventDefault(); this.isMirror = true; };
-    $('btn-mirror').ontouchend = (e) => { e.preventDefault(); this.isMirror = false; };
+    const bindBtn = (id, fn) => {
+      const btn = $(id);
+      if (!btn) return;
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
+      btn.addEventListener('click', (e) => { e.preventDefault(); fn(); });
+    };
+    bindBtn('btn-attack', () => this.doAttack());
+    bindBtn('btn-pick', () => this.tryPickup());
+    bindBtn('btn-use', () => this.useItem());
+
+    const mBtn = $('btn-mirror');
+    if (mBtn) {
+      mBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); this.isMirror = true; }, { passive: false });
+      mBtn.addEventListener('touchend', (e) => { e.preventDefault(); this.isMirror = false; }, { passive: false });
+      mBtn.addEventListener('touchcancel', () => { this.isMirror = false; });
+    }
   }
 
   canStand(x, z) {
@@ -753,7 +807,7 @@ class Game {
 
     this.timeoutCooldown -= dt;
     if (this.gameMode === 'mp' && this.timeoutCooldown <= 0) {
-      this.timeoutCooldown = 0.3;
+      this.timeoutCooldown = 0.25;
       this.network.checkTimeout();
     }
 
@@ -818,7 +872,7 @@ class Game {
 
     this.netCooldown -= dt;
     if (this.gameMode === 'mp' && this.netCooldown <= 0) {
-      this.netCooldown = 0.08;
+      this.netCooldown = 0.1;
       this.network.send({
         type: 'move',
         name: this.userName,
@@ -944,9 +998,11 @@ let gameInstance = null;
 
 window.__startThreeGame = function (name, mode, forceYCY, special) {
   try {
-    if (!gameInstance) {
-      gameInstance = new Game();
+    if (!window.THREE || !window.THREE.Scene) {
+      alert('three.js 尚未加载完成，请稍候或刷新页面');
+      return;
     }
+    if (!gameInstance) gameInstance = new Game();
     gameInstance.userName = name || '学生';
     gameInstance.gameMode = mode || 'sp';
     gameInstance.specialMode = special || 'normal';
