@@ -28,7 +28,6 @@ document.body.appendChild(flashDiv);
 class Game {
   constructor() {
     this.scene = new THREE.Scene();
-    // 明亮室内校园背景与雾
     this.scene.background = new THREE.Color(0xe7e1d0);
     this.scene.fog = new THREE.Fog(0xe7e1d0, 34, 95);
 
@@ -45,7 +44,6 @@ class Game {
     this.network = new NetworkManager();
     this.clock = new THREE.Clock();
 
-    // 校园大尺寸：64 x 48 格，每格2米 = 128m x 96m
     this.cols = 64;
     this.rows = 48;
     this.cellSize = 2.0;
@@ -64,7 +62,7 @@ class Game {
     this.worldItems = [];
     this.projectiles = [];
 
-    this.userName = localStorage.getItem('ycy_player_name') || '';
+    this.userName = (() => { try { return localStorage.getItem('ycy_player_name') || '学生'; } catch (e) { return '学生'; } })();
     this.gameMode = 'sp';
     this.specialMode = 'normal';
     this.isYCY = false;
@@ -91,71 +89,11 @@ class Game {
     this.buffSlow = 0;
     this.inventory = [];
     this.attackCooldown = 0;
-    this.autoStarted = false;
 
-    this.bindUI();
     this.bindInput();
     this.animate();
   }
 
-  bindUI() {
-    if (this.userName) $('input-name').value = this.userName;
-
-    $('btn-login-sp').onclick = () => this.enterMainMenu('sp');
-    $('btn-login-mp').onclick = () => this.enterMainMenu('mp');
-    $('btn-m-sp').onclick = () => this.startGame(false, 'sp');
-    $('btn-m-mp').onclick = () => this.startGame(false, 'mp');
-
-    $('btn-m-more').onclick = () => { $('main-menu').classList.add('hidden'); $('more-menu').classList.remove('hidden'); };
-    $('btn-more-back').onclick = () => { $('more-menu').classList.add('hidden'); $('main-menu').classList.remove('hidden'); };
-    $('btn-m-help').onclick = () => { $('main-menu').classList.add('hidden'); $('help-menu').classList.remove('hidden'); };
-    $('btn-help-back').onclick = () => { $('help-menu').classList.add('hidden'); $('main-menu').classList.remove('hidden'); };
-
-    $('mode-ycy').onclick = () => {
-      if (new URLSearchParams(location.search).get('ycymode') !== '1') {
-        this.toast('需在网址后加 ?ycymode=1 才能开启本尊模式');
-        return;
-      }
-      const pwd = prompt('请输入本尊模式密码:');
-      if (pwd === '123456') {
-        this.specialMode = 'ycy';
-        this.startGame(true, 'mp');
-      } else this.toast('密码错误');
-    };
-    $('mode-pro').onclick = () => { this.specialMode = 'pro'; this.startGame(false, this.gameMode); };
-    $('mode-debug').onclick = () => { this.specialMode = 'debug'; this.startGame(false, this.gameMode); };
-    $('mode-god').onclick = () => { this.specialMode = 'god'; this.startGame(false, this.gameMode); };
-
-    $('btn-retry-death').onclick = () => location.reload();
-    $('btn-retry-win').onclick = () => location.reload();
-
-    if (new URLSearchParams(location.search).get('ycymode') === '1') {
-      setTimeout(() => {
-        if (this.autoStarted) return;
-        this.autoStarted = true;
-        const pwd = prompt('检测到 ?ycymode=1，请输入本尊密码:');
-        if (pwd === '123456') {
-          this.specialMode = 'ycy';
-          this.userName = this.userName || '杨承谕本尊';
-          $('login-screen').classList.add('hidden');
-          $('main-menu').classList.add('hidden');
-          this.startGame(true, 'mp');
-        }
-      }, 300);
-    }
-  }
-
-  enterMainMenu(mode) {
-    const name = $('input-name').value.trim() || ('学生' + Math.floor(Math.random() * 900 + 100));
-    this.userName = name;
-    localStorage.setItem('ycy_player_name', name);
-    this.gameMode = mode;
-    $('menu-user-info').textContent = `当前玩家: ${name} · ${mode === 'mp' ? '联机模式' : '单机模式'} · CYX Studio © 2026`;
-    $('login-screen').classList.add('hidden');
-    $('main-menu').classList.remove('hidden');
-  }
-
-  // ============ 大尺寸室内学校生成：走廊 + 教室 + 办公室 + 天花板 ============
   generateCampus(seed) {
     const rng = mulberry32(seed);
     const cols = this.cols, rows = this.rows, cs = this.cellSize, wallH = this.wallH;
@@ -167,7 +105,6 @@ class Game {
 
     this.grid = Array.from({ length: rows }, () => Array(cols).fill(0));
 
-    // 1. 室内地板（瓷砖/水泥纹理）
     if (!this.floorMesh) {
       const floorCanvas = document.createElement('canvas');
       floorCanvas.width = 256; floorCanvas.height = 256;
@@ -191,7 +128,6 @@ class Game {
       this.floorMesh = floor;
     }
 
-    // 2. 封闭室内天花板（不再是露天！）
     if (!this.ceilingMesh) {
       const ceil = new THREE.Mesh(
         new THREE.PlaneGeometry(cols * cs, rows * cs),
@@ -203,17 +139,9 @@ class Game {
       this.ceilingMesh = ceil;
     }
 
-    // 3. 外墙
-    for (let i = 0; i < cols; i++) {
-      this.grid[0][i] = 1;
-      this.grid[rows - 1][i] = 1;
-    }
-    for (let j = 0; j < rows; j++) {
-      this.grid[j][0] = 1;
-      this.grid[j][cols - 1] = 1;
-    }
+    for (let i = 0; i < cols; i++) { this.grid[0][i] = 1; this.grid[rows - 1][i] = 1; }
+    for (let j = 0; j < rows; j++) { this.grid[j][0] = 1; this.grid[j][cols - 1] = 1; }
 
-    // 4. 规划走廊带（宽3格，横纵交错，自由楼房大小）
     const corridorSet = new Set();
     const markCorridor = (x, z) => {
       if (x > 1 && x < cols - 2 && z > 1 && z < rows - 2) {
@@ -222,9 +150,7 @@ class Game {
       }
     };
 
-    // 横向走廊：z = 8..10, 23..25, 38..40
     const hCorridors = [8, 23, 38];
-    // 纵向走廊：x = 8..10, 25..27, 42..44, 55..57
     const vCorridors = [8, 25, 42, 55];
 
     for (const hc of hCorridors) {
@@ -238,7 +164,6 @@ class Game {
       }
     }
 
-    // 5. 根据走廊分割出的区块自由生成教室与办公室
     const rooms = [];
     const hBands = [[2, 7], [11, 22], [26, 37], [41, rows - 3]];
     const vBands = [[2, 7], [11, 24], [28, 41], [45, 54], [58, cols - 3]];
@@ -252,7 +177,6 @@ class Game {
         const roomType = rng() < 0.3 ? 'office' : 'classroom';
         rooms.push({ rx1, rz1, rx2, rz2, type: roomType });
 
-        // 房间墙体与门洞
         const doorX = Math.floor((rx1 + rx2) / 2);
         const doorZ = Math.floor((rz1 + rz2) / 2);
         for (let x = rx1; x <= rx2; x++) {
@@ -262,7 +186,6 @@ class Game {
           if (Math.abs(z - doorZ) > 1) { this.grid[z][rx1] = 1; this.grid[z][rx2] = 1; }
         }
 
-        // 室内课桌 / 办公桌布局
         const step = roomType === 'office' ? 3 : 2;
         for (let x = rx1 + 2; x <= rx2 - 2; x += step) {
           for (let z = rz1 + 2; z <= rz2 - 2; z += step) {
@@ -272,13 +195,11 @@ class Game {
       }
     }
 
-    // 6. 生成 3D 学校材质墙体与木质课桌
     const wallGeo = new THREE.BoxGeometry(cs, wallH, cs);
     const deskGeo = new THREE.BoxGeometry(cs * 0.72, 1.1, cs * 0.72);
     const wallMat = new THREE.MeshLambertMaterial({ color: 0xd6cdb6 });
     const deskMat = new THREE.MeshLambertMaterial({ color: 0xb08050 });
 
-    // 合并静态墙体提高性能：这里直接实例化但限制材质共享
     for (let z = 0; z < rows; z++) {
       for (let x = 0; x < cols; x++) {
         if (this.grid[z][x] > 0) {
@@ -291,7 +212,6 @@ class Game {
       }
     }
 
-    // 走廊天花板灯板（增强室内学校氛围）
     const lightGeo = new THREE.PlaneGeometry(2.4, 1.2);
     const lightMat = new THREE.MeshBasicMaterial({ color: 0xfffdf0, side: THREE.DoubleSide });
     for (const hc of hCorridors) {
@@ -306,7 +226,6 @@ class Game {
 
     this.pathfinder = new Pathfinder(this.grid, cs);
 
-    // 7. 杨承谕统一生成在走廊
     const corridorCells = Array.from(corridorSet).map((s) => s.split(',').map(Number));
     const pickCorridor = () => {
       const c = corridorCells[Math.floor(rng() * corridorCells.length)];
@@ -315,16 +234,11 @@ class Game {
     this.chaserSpawn = pickCorridor();
     this.playerSpawn = pickCorridor();
 
-    // 8. 出口座位统一生成在教室里，没打醒前隐藏
     const classRooms = rooms.filter((r) => r.type === 'classroom');
     let seatCell = { x: 15, z: 15 };
     if (classRooms.length > 0) {
       const rm = classRooms[Math.floor(rng() * classRooms.length)];
-      seatCell = {
-        x: Math.floor((rm.rx1 + rm.rx2) / 2),
-        z: Math.floor((rm.rz1 + rm.rz2) / 2)
-      };
-      // 清空座位周围课桌
+      seatCell = { x: Math.floor((rm.rx1 + rm.rx2) / 2), z: Math.floor((rm.rz1 + rm.rz2) / 2) };
       for (let dz = -1; dz <= 1; dz++) {
         for (let dx = -1; dx <= 1; dx++) {
           if (this.grid[seatCell.z + dz] && this.grid[seatCell.z + dz][seatCell.x + dx] === 2) {
@@ -345,7 +259,6 @@ class Game {
     this.goalMesh.visible = false;
     this.scene.add(this.goalMesh);
 
-    // 9. 减少道具平衡游戏：每局生成3个，统一生成在走廊/教室通道
     this.worldItems.forEach((it) => it.dispose());
     this.worldItems = [];
     const pool = ['shoes', 'flash', 'trap', 'gun'];
@@ -499,7 +412,6 @@ class Game {
       this.humanYCY = ent;
       this.toast('⚠️ 本尊降临！');
     } else {
-      // 本尊视角下，其他玩家透视高亮模型
       const ent = new StickEntity(this.scene, false, data.name, this.isYCY);
       ent.setPos(data.x, data.z);
       this.remoteEntities[id] = { data, entity: ent };
@@ -841,14 +753,13 @@ class Game {
 
     this.timeoutCooldown -= dt;
     if (this.gameMode === 'mp' && this.timeoutCooldown <= 0) {
-      this.timeoutCooldown = 0.5;
+      this.timeoutCooldown = 0.3;
       this.network.checkTimeout();
     }
 
     const nowT = performance.now() * 0.001;
     this.worldItems.forEach((it) => it.update(nowT));
 
-    // 投掷物动画推进
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.life -= dt;
@@ -924,7 +835,6 @@ class Game {
     this.camera.rotation.x = this.pitch;
     this.player.group.visible = false;
 
-    // 远程玩家动画
     for (const id in this.remoteEntities) {
       const rec = this.remoteEntities[id];
       rec.entity.updateAnim(dt, true, rec.data.isYCY, false, false);
@@ -988,7 +898,6 @@ class Game {
         chaserTarget.updateAnim(dt, this.chaseStarted, this.chaseStarted, this.buffStun > 0, this.buffSlow > 0);
       }
     } else {
-      // 本尊第一视角检查学生模型动画与抓人
       for (const id in this.remoteEntities) {
         const r = this.remoteEntities[id];
         if (!r.data.isYCY && typeof r.data.x === 'number') {
@@ -1031,4 +940,23 @@ class Game {
   }
 }
 
-new Game();
+let gameInstance = null;
+
+window.__startThreeGame = function (name, mode, forceYCY, special) {
+  try {
+    if (!gameInstance) {
+      gameInstance = new Game();
+    }
+    gameInstance.userName = name || '学生';
+    gameInstance.gameMode = mode || 'sp';
+    gameInstance.specialMode = special || 'normal';
+    gameInstance.startGame(!!forceYCY, mode || 'sp');
+  } catch (err) {
+    const el = $('error-log');
+    if (el) {
+      el.classList.remove('hidden');
+      el.textContent = '⚠️ 启动 3D 场景失败: ' + err.message;
+    }
+    alert('启动 3D 场景失败: ' + err.message);
+  }
+};
