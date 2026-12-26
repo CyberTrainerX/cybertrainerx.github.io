@@ -1,5 +1,3 @@
-const _up = { x: 0, y: 1, z: 0 };
-
 export class StickEntity {
   constructor(scene, isChaser = false, name = '玩家', isGhost = false) {
     const THREE = window.THREE;
@@ -129,14 +127,8 @@ export class StickEntity {
     mesh.quaternion.setFromUnitVectors(this._up, this._dir);
   }
 
+  // 全部使用 group 局部坐标（局部 +Z 为前方，局部 +X 为右方），避免与世界坐标叠加翻倍
   updateAnim(dt, moving, awake = false, stunned = false, slowed = false) {
-    const x = this.group.position.x;
-    const z = this.group.position.z;
-    const yaw = this.group.rotation.y;
-
-    const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    const rx = Math.cos(yaw), rz = -Math.sin(yaw);
-
     const prevAwake = this.awake;
     this.awake = awake;
 
@@ -158,29 +150,26 @@ export class StickEntity {
 
     const jx = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.1 : 0;
     const jz = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.1 : 0;
-    const bx = x + jx, bz = z + jz;
 
+    // 局部基准坐标（不再叠加 group 的世界 x/z）
+    const bx = jx, bz = jz;
     const hipY = 0.95 + bob;
     const shY = 1.50 + bob;
     const headY = 1.84 + bob;
 
-    const hipLX = bx + rx * -0.12, hipLZ = bz + rz * -0.12;
-    const hipRX = bx + rx * 0.12, hipRZ = bz + rz * 0.12;
+    const hipLX = bx - 0.12, hipLZ = bz;
+    const hipRX = bx + 0.12, hipRZ = bz;
 
-    const footLX = bx + rx * -0.16 + fx * sw * 0.42;
-    const footLZ = bz + rz * -0.16 + fz * sw * 0.42;
-    const footRX = bx + rx * 0.16 + fx * sw2 * 0.42;
-    const footRZ = bz + rz * 0.16 + fz * sw2 * 0.42;
+    const footLX = bx - 0.16, footLZ = bz + sw * 0.42;
+    const footRX = bx + 0.16, footRZ = bz + sw2 * 0.42;
 
-    const shLX = bx + rx * -0.23, shLZ = bz + rz * -0.23;
-    const shRX = bx + rx * 0.23, shRZ = bz + rz * 0.23;
+    const shLX = bx - 0.23, shLZ = bz;
+    const shRX = bx + 0.23, shRZ = bz;
 
-    const handLX = bx + rx * -0.34 + fx * sw2 * 0.28;
-    const handLZ = bz + rz * -0.34 + fz * sw2 * 0.28;
+    const handLX = bx - 0.34, handLZ = bz + sw2 * 0.28;
     const handLY = shY + 0.08 + wave;
 
-    const handRX = bx + rx * 0.34 + fx * sw * 0.28;
-    const handRZ = bz + rz * 0.34 + fz * sw * 0.28;
+    const handRX = bx + 0.34, handRZ = bz + sw * 0.28;
     const handRY = shY + 0.08 + wave;
 
     this.setSegment(this.segTorso, bx, hipY, bz, bx, shY, bz);
@@ -207,12 +196,10 @@ export class StickEntity {
     this.eyeW1.visible = this.eyeW2.visible = showEyes;
     this.eyeB1.visible = this.eyeB2.visible = showEyes;
     if (showEyes) {
-      const efx = fx * 0.2, efz = fz * 0.2;
-      this.eyeW1.position.set(bx - rx * 0.09 + efx, headY + 0.02, bz - rz * 0.09 + efz);
-      this.eyeW2.position.set(bx + rx * 0.09 + efx, headY + 0.02, bz + rz * 0.09 + efz);
-      const bfx = fx * 0.23, bfz = fz * 0.23;
-      this.eyeB1.position.set(bx - rx * 0.09 + bfx, headY + 0.02, bz - rz * 0.09 + bfz);
-      this.eyeB2.position.set(bx + rx * 0.09 + bfx, headY + 0.02, bz + rz * 0.09 + bfz);
+      this.eyeW1.position.set(bx - 0.09, headY + 0.02, bz + 0.20);
+      this.eyeW2.position.set(bx + 0.09, headY + 0.02, bz + 0.20);
+      this.eyeB1.position.set(bx - 0.09, headY + 0.02, bz + 0.23);
+      this.eyeB2.position.set(bx + 0.09, headY + 0.02, bz + 0.23);
     }
 
     this.nameSprite.position.set(bx, headY + 0.58, bz);
