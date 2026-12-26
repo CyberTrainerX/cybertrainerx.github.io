@@ -12,45 +12,64 @@ export class Pathfinder {
     this.closed = new Uint8Array(this.total);
     this.opened = new Uint8Array(this.total);
 
-    // 二叉堆
-    this.heapN = new Int32Array(this.total * 2);
-    this.heapF = new Float32Array(this.total * 2);
+    // 使用普通数组作为二叉堆，避免 TypedArray 只读 length 报错
+    this.heapN = [];
+    this.heapF = [];
   }
 
   push(node, f) {
-    let i = this.heapN.length;
-    this.heapN.push(node);
-    this.heapF.push(f);
+    const hN = this.heapN, hF = this.heapF;
+    hN.push(node);
+    hF.push(f);
+    let i = hN.length - 1;
     while (i > 0) {
       const p = (i - 1) >> 1;
-      if (this.heapF[p] <= this.heapF[i]) break;
-      const tn = this.heapN[p]; this.heapN[p] = this.heapN[i]; this.heapN[i] = tn;
-      const tf = this.heapF[p]; this.heapF[p] = this.heapF[i]; this.heapF[i] = tf;
+      if (hF[p] <= hF[i]) break;
+      const tn = hN[p]; hN[p] = hN[i]; hN[i] = tn;
+      const tf = hF[p]; hF[p] = hF[i]; hF[i] = tf;
       i = p;
     }
   }
 
   pop() {
-    const top = this.heapN[0];
-    const lastN = this.heapN.pop();
-    const lastF = this.heapF.pop();
-    if (this.heapN.length > 0) {
-      this.heapN[0] = lastN;
-      this.heapF[0] = lastF;
+    const hN = this.heapN, hF = this.heapF;
+    const top = hN[0];
+    const lastN = hN.pop();
+    const lastF = hF.pop();
+    if (hN.length > 0) {
+      hN[0] = lastN;
+      hF[0] = lastF;
       let i = 0;
-      const n = this.heapN.length;
+      const n = hN.length;
       while (true) {
         const l = 2 * i + 1, r = l + 1;
         let m = i;
-        if (l < n && this.heapF[l] < this.heapF[m]) m = l;
-        if (r < n && this.heapF[r] < this.heapF[m]) m = r;
+        if (l < n && hF[l] < hF[m]) m = l;
+        if (r < n && hF[r] < hF[m]) m = r;
         if (m === i) break;
-        const tn = this.heapN[m]; this.heapN[m] = this.heapN[i]; this.heapN[i] = tn;
-        const tf = this.heapF[m]; this.heapF[m] = this.heapF[i]; this.heapF[i] = tf;
+        const tn = hN[m]; hN[m] = hN[i]; hN[i] = tn;
+        const tf = hF[m]; hF[m] = hF[i]; hF[i] = tf;
         i = m;
       }
     }
     return top;
+  }
+
+  nearestFree(gx, gz) {
+    if (gx >= 0 && gx < this.cols && gz >= 0 && gz < this.rows && this.grid[gz][gx] === 0) {
+      return { x: gx, z: gz };
+    }
+    for (let r = 1; r <= 6; r++) {
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dz = -r; dz <= r; dz++) {
+          const nx = gx + dx, nz = gz + dz;
+          if (nx >= 0 && nx < this.cols && nz >= 0 && nz < this.rows && this.grid[nz][nx] === 0) {
+            return { x: nx, z: nz };
+          }
+        }
+      }
+    }
+    return null;
   }
 
   findPath(sx, sz, ex, ez) {
@@ -62,39 +81,14 @@ export class Pathfinder {
     gxE = Math.max(0, Math.min(cols - 1, gxE));
     gzE = Math.max(0, Math.min(rows - 1, gzE));
 
-    if (this.grid[gzS][gxS] > 0) {
-      for (let r = 1; r <= 5; r++) {
-        let ok = false;
-        for (let dx = -r; dx <= r && !ok; dx++) {
-          for (let dz = -r; dz <= r; dz++) {
-            const nx = gxS + dx, nz = gzS + dz;
-            if (nx >= 0 && nx < cols && nz >= 0 && nz < rows && this.grid[nz][nx] === 0) {
-              gxS = nx; gzS = nz; ok = true; break;
-            }
-          }
-        }
-        if (ok) break;
-      }
-    }
-    if (this.grid[gzE][gxE] > 0) {
-      for (let r = 1; r <= 5; r++) {
-        let ok = false;
-        for (let dx = -r; dx <= r && !ok; dx++) {
-          for (let dz = -r; dz <= r; dz++) {
-            const nx = gxE + dx, nz = gzE + dz;
-            if (nx >= 0 && nx < cols && nz >= 0 && nz < rows && this.grid[nz][nx] === 0) {
-              gxE = nx; gzE = nz; ok = true; break;
-            }
-          }
-        }
-        if (ok) break;
-      }
-    }
+    const s = this.nearestFree(gxS, gzS);
+    const e = this.nearestFree(gxE, gzE);
+    if (!s || !e) return [];
 
-    const start = gzS * cols + gxS;
-    const goal = gzE * cols + gxE;
+    const start = s.z * cols + s.x;
+    const goal = e.z * cols + e.x;
     if (start === goal) {
-      return [{ x: (gxE + 0.5) * this.cellSize, z: (gzE + 0.5) * this.cellSize }];
+      return [{ x: (e.x + 0.5) * this.cellSize, z: (e.z + 0.5) * this.cellSize }];
     }
 
     this.gScore.fill(Infinity);
@@ -105,13 +99,13 @@ export class Pathfinder {
     this.heapN.length = 0;
     this.heapF.length = 0;
 
-    const heur = (i, j) => Math.abs(i - gxE) + Math.abs(j - gzE);
+    const heur = (i, j) => Math.abs(i - e.x) + Math.abs(j - e.z);
     this.gScore[start] = 0;
-    this.fScore[start] = heur(gxS, gzS);
+    this.fScore[start] = heur(s.x, s.z);
     this.push(start, this.fScore[start]);
     this.opened[start] = 1;
 
-    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     let iter = 0;
     let found = false;
 
