@@ -71,7 +71,7 @@ class Game {
     this.isYCY = false;
     this.isPlaying = false;
     this.chaseStarted = false;
-    this.timeLeft = 50;
+    this.timeLeft = 300;
     this.seatPos = { x: 0, z: 0 };
     this.chaserSpawn = { x: 0, z: 0 };
     this.playerSpawn = { x: 0, z: 0 };
