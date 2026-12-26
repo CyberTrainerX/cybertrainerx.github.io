@@ -12,7 +12,6 @@ export class Pathfinder {
     this.closed = new Uint8Array(this.total);
     this.opened = new Uint8Array(this.total);
 
-    // 使用普通数组作为二叉堆，避免 TypedArray 只读 length 报错
     this.heapN = [];
     this.heapF = [];
   }
@@ -72,14 +71,44 @@ export class Pathfinder {
     return null;
   }
 
+  // 视线直线检测：两点间没有墙/课桌阻挡返回 true
+  lineClear(x1, z1, x2, z2) {
+    const dx = x2 - x1, dz = z2 - z1;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.05) return true;
+    const steps = Math.ceil(dist / (this.cellSize * 0.3));
+    const r = 0.32;
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const px = x1 + dx * t, pz = z1 + dz * t;
+      const pts = [
+        [px, pz],
+        [px + r, pz + r],
+        [px - r, pz + r],
+        [px + r, pz - r],
+        [px - r, pz - r]
+      ];
+      for (const [sx, sz] of pts) {
+        const gx = Math.floor(sx / this.cellSize);
+        const gz = Math.floor(sz / this.cellSize);
+        if (gx < 0 || gx >= this.cols || gz < 0 || gz >= this.rows) return false;
+        if (this.grid[gz][gx] > 0) return false;
+      }
+    }
+    return true;
+  }
+
   findPath(sx, sz, ex, ez) {
     const cols = this.cols, rows = this.rows;
-    let gxS = Math.floor(sx / this.cellSize), gzS = Math.floor(sz / this.cellSize);
-    let gxE = Math.floor(ex / this.cellSize), gzE = Math.floor(ez / this.cellSize);
-    gxS = Math.max(0, Math.min(cols - 1, gxS));
-    gzS = Math.max(0, Math.min(rows - 1, gzS));
-    gxE = Math.max(0, Math.min(cols - 1, gxE));
-    gzE = Math.max(0, Math.min(rows - 1, gzE));
+    // 如果直线可走，直接返回终点单点，杜绝绕边
+    if (this.lineClear(sx, sz, ex, ez)) {
+      return [{ x: ex, z: ez }];
+    }
+
+    let gxS = Math.max(0, Math.min(cols - 1, Math.floor(sx / this.cellSize)));
+    let gzS = Math.max(0, Math.min(rows - 1, Math.floor(sz / this.cellSize)));
+    let gxE = Math.max(0, Math.min(cols - 1, Math.floor(ex / this.cellSize)));
+    let gzE = Math.max(0, Math.min(rows - 1, Math.floor(ez / this.cellSize)));
 
     const s = this.nearestFree(gxS, gzS);
     const e = this.nearestFree(gxE, gzE);
@@ -99,13 +128,20 @@ export class Pathfinder {
     this.heapN.length = 0;
     this.heapF.length = 0;
 
-    const heur = (i, j) => Math.abs(i - e.x) + Math.abs(j - e.z);
+    const heur = (i, j) => {
+      const dx = Math.abs(i - e.x), dz = Math.abs(j - e.z);
+      return (dx + dz) + (Math.SQRT2 - 2) * Math.min(dx, dz);
+    };
+
     this.gScore[start] = 0;
     this.fScore[start] = heur(s.x, s.z);
     this.push(start, this.fScore[start]);
     this.opened[start] = 1;
 
-    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const dirs = [
+      [1, 0], [-1, 0], [0, 1], [0, -1],
+      [1, 1], [1, -1], [-1, 1], [-1, -1]
+    ];
     let iter = 0;
     let found = false;
 
@@ -118,13 +154,19 @@ export class Pathfinder {
       const ci = cur % cols;
       const cj = (cur / cols) | 0;
 
-      for (let d = 0; d < 4; d++) {
-        const ni = ci + dirs[d][0];
-        const nj = cj + dirs[d][1];
+      for (let d = 0; d < 8; d++) {
+        const dx = dirs[d][0], dz = dirs[d][1];
+        const ni = ci + dx;
+        const nj = cj + dz;
         if (ni < 0 || ni >= cols || nj < 0 || nj >= rows) continue;
         const nidx = nj * cols + ni;
         if (this.closed[nidx] || this.grid[nj][ni] > 0) continue;
-        const tg = this.gScore[cur] + 1;
+        // 斜向不允许穿墙角
+        if (dx !== 0 && dz !== 0) {
+          if (this.grid[cj][ni] > 0 || this.grid[nj][ci] > 0) continue;
+        }
+        const cost = (dx !== 0 && dz !== 0) ? Math.SQRT2 : 1;
+        const tg = this.gScore[cur] + cost;
         if (tg < this.gScore[nidx]) {
           this.cameFrom[nidx] = cur;
           this.gScore[nidx] = tg;
@@ -137,19 +179,28 @@ export class Pathfinder {
 
     if (!found && !this.closed[goal]) return [];
 
-    const path = [];
+    const raw = [];
     let cur = goal;
     let guard = 0;
     while (cur !== -1 && guard++ < 4000) {
       const ci = cur % cols;
       const cj = (cur / cols) | 0;
-      path.push({
-        x: (ci + 0.5) * this.cellSize,
-        z: (cj + 0.5) * this.cellSize
-      });
+      raw.push({ x: (ci + 0.5) * this.cellSize, z: (cj + 0.5) * this.cellSize });
       cur = this.cameFrom[cur];
     }
-    path.reverse();
-    return path;
+    raw.reverse();
+
+    // 路径点视线拉直，去掉多余的网格折角
+    const smooth = [raw[0]];
+    let idx = 0;
+    while (idx < raw.length - 1) {
+      let far = raw.length - 1;
+      while (far > idx + 1 && !this.lineClear(raw[idx].x, raw[idx].z, raw[far].x, raw[far].z)) {
+        far--;
+      }
+      smooth.push(raw[far]);
+      idx = far;
+    }
+    return smooth;
   }
 }
