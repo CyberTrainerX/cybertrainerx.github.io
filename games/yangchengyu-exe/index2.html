@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <title>杨承谕.exe</title>
+  <link rel="stylesheet" href="./style.css?v=15">
+</head>
+<body>
+  <div id="error-log" class="hidden"></div>
+  <canvas id="game"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <div class="hud-box">倒计时: <span id="timer">等待打醒</span></div>
+      <div class="hud-box">身份: <span id="role-name">逃生学生</span></div>
+      <div class="hud-box hidden" id="alive-box">存活玩家: <span id="alive-count">1</span></div>
+    </div>
+    <div id="inventory"></div>
+    <div id="buffs"></div>
+    <div id="crosshair" class="hidden">+</div>
+    <div id="target-tip" class="hidden">—</div>
+    <div id="shout-box"></div>
+    <div id="toast"></div>
+  </div>
+
+  <div id="dbg-menu" class="hidden">
+    <button type="button" id="dbg-toggle" class="dbg-fab">🛠 调试</button>
+    <div id="dbg-panel" class="dbg-panel hidden">
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-submode">模式: 普通</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-speed">T 超级加速</button>
+        <button type="button" class="dbg-btn" id="dbg-noclip">Y 穿墙</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-cam">I 自由视角</button>
+        <button type="button" class="dbg-btn" id="dbg-god">O 无敌</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-pause">P 暂停</button>
+        <button type="button" class="dbg-btn" id="dbg-shoes">👟 加速鞋</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-flash">💥 闪光弹</button>
+        <button type="button" class="dbg-btn" id="dbg-trap">🐌 减速</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-gun">🔫 真理枪</button>
+        <button type="button" class="dbg-btn" id="dbg-apple">🍎 苹果</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-close">收起</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mobile-ui" class="hidden">
+    <div id="stick-base"><div id="stick-knob"></div></div>
+    <button type="button" id="btn-attack" class="m-btn">👊<small>攻击</small></button>
+    <button type="button" id="btn-pick" class="m-btn">🖐<small>拾取</small></button>
+    <button type="button" id="btn-use" class="m-btn">🎒<small>使用</small></button>
+    <button type="button" id="btn-switch" class="m-btn">🔄<small>切换</small></button>
+    <button type="button" id="btn-mirror" class="m-btn">🪞<small>后视</small></button>
+  </div>
+
+  <div id="login-screen" class="overlay">
+    <div class="card">
+      <h1 class="logo">欢迎游玩杨承谕！</h1>
+      <p class="sub">CYX Studio © 2026</p>
+      <div class="box-panel">
+        <div class="panel-title">输入一个名称以进入</div>
+        <input type="text" id="input-name" placeholder="输入玩家昵称" maxlength="10" autocomplete="off">
+        <div class="btn-row">
+          <button type="button" id="btn-enter" class="btn green">进入游戏</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="death-card" class="overlay hidden death-bg">
+    <div class="card">
+      <div class="bigdie">大亖</div>
+      <div class="stamp">GAME OVER</div>
+      <p id="death-reason" class="reason-text">被杨承谕抓到了！</p>
+      <button type="button" id="btn-retry-death" class="btn red">重 新 开 始</button>
+    </div>
+  </div>
+
+  <div id="win-card" class="overlay hidden win-bg">
+    <div class="card">
+      <div class="bigwin">安全上课</div>
+      <div class="sub">叮咚——你成功活下来了</div>
+      <p id="win-reason" class="reason-text">你躲过了杨承谕.exe 的追杀。</p>
+      <button type="button" id="btn-retry-win" class="btn green">再 玩 一 次</button>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const $ = (id) => document.getElementById(id);
+      const safeGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+      const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+
+      const savedName = safeGet('ycy_player_name');
+      if (savedName) $('input-name').value = savedName;
+
+      let pending = null;
+
+      function launch(name, mode, forceYCY, special, dbgMode) {
+        if (typeof window.__startThreeGame === 'function') {
+          window.__startThreeGame(name, mode, !!forceYCY, special || 'normal', !!dbgMode);
+        } else {
+          pending = { name, mode, forceYCY: !!forceYCY, special: special || 'normal', dbgMode: !!dbgMode };
+        }
+      }
+      window.__pendingLaunch = () => pending;
+
+      function bindTap(el, fn) {
+        if (!el) return;
+        let last = 0;
+        const run = (e) => {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          const now = Date.now();
+          if (now - last < 220) return;
+          last = now;
+          fn();
+        };
+        el.addEventListener('touchend', run, { passive: false });
+        el.addEventListener('click', run);
+      }
+
+      function enterDefault() {
+        const input = $('input-name');
+        const name = (input && input.value.trim()) || ('学生' + Math.floor(Math.random() * 900 + 100));
+        safeSet('ycy_player_name', name);
+        $('login-screen').classList.add('hidden');
+        const params = new URLSearchParams(location.search);
+        const mode = params.get('mp') === '1' ? 'mp' : 'sp';
+        launch(name, mode, false, 'normal', false);
+      }
+
+      bindTap($('btn-enter'), enterDefault);
+      $('input-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') enterDefault();
+      });
+      bindTap($('btn-retry-death'), () => location.reload());
+      bindTap($('btn-retry-win'), () => location.reload());
+
+      const params = new URLSearchParams(location.search);
+      if (params.get('ycymode') === '1') {
+        setTimeout(() => {
+          const pwd = prompt('本尊模式密码:');
+          if (pwd === '123456') {
+            const name = ($('input-name').value.trim() || '杨承谕本尊');
+            $('login-screen').classList.add('hidden');
+            launch(name, 'mp', true, 'ycy', false);
+          } else alert('密码错误');
+        }, 200);
+      } else if (params.get('dbgmode') === '1') {
+        setTimeout(() => {
+          const pwd = prompt('调试模式密码:');
+          if (pwd === 'yangcydbg@2026') {
+            const name = ($('input-name').value.trim() || '调试员');
+            $('login-screen').classList.add('hidden');
+            launch(name, 'sp', false, 'dbg', true);
+          } else alert('调试密码错误');
+        }, 200);
+      }
+    })();
+  </script>
+
+  <script type="module">
+    const CANDIDATES = [
+      './three.min.js', './three.js',
+      './libs/three.min.js', './libs/three.js',
+      './js/three.min.js', './js/three.js',
+      './three.module.js', './libs/three.module.js', './js/three.module.js'
+    ];
+    function loadClassic(url) {
+      return new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = url + '?v=' + Date.now();
+        s.async = true;
+        s.onload = () => resolve(!!(window.THREE && window.THREE.Scene));
+        s.onerror = () => resolve(false);
+        document.head.appendChild(s);
+      });
+    }
+    async function loadThree() {
+      if (window.THREE && window.THREE.Scene) return true;
+      for (const url of CANDIDATES) {
+        try {
+          const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+          if (!res.ok) continue;
+          if (await loadClassic(url)) return true;
+          try {
+            const mod = await import(url + '?v=' + Date.now());
+            if (mod && mod.Scene) { window.THREE = mod; return true; }
+          } catch (e) {}
+        } catch (e) {}
+      }
+      return false;
+    }
+    (async () => {
+      const ok = await loadThree();
+      if (!ok) {
+        const el = document.getElementById('error-log');
+        if (el) { el.classList.remove('hidden'); el.textContent = '⚠️ 未找到本地 three.js'; }
+        return;
+      }
+      try {
+        await import('./js/main.js?v=15');
+        const p = window.__pendingLaunch && window.__pendingLaunch();
+        if (p && typeof window.__startThreeGame === 'function') {
+          window.__startThreeGame(p.name, p.mode, p.forceYCY, p.special, p.dbgMode);
+        }
+      } catch (e) {
+        const el = document.getElementById('error-log');
+        if (el) { el.classList.remove('hidden'); el.textContent = '⚠️ 启动失败: ' + e.message; }
+      }
+    })();
+  </script>
+</body>
+</html>
