@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <title>杨承谕.exe</title>
-  <link rel="stylesheet" href="./style.css?v=12">
+  <link rel="stylesheet" href="./style.css?v=13">
 </head>
 <body>
   <div id="error-log" class="hidden"></div>
@@ -22,6 +22,33 @@
     <div id="target-tip" class="hidden">—</div>
     <div id="shout-box"></div>
     <div id="toast"></div>
+  </div>
+
+  <!-- 调试模式悬浮菜单（仅 dbgmode=1 显示） -->
+  <div id="dbg-menu" class="hidden">
+    <button type="button" id="dbg-toggle" class="dbg-fab">🛠 调试</button>
+    <div id="dbg-panel" class="dbg-panel hidden">
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-speed">T 超级加速</button>
+        <button type="button" class="dbg-btn" id="dbg-noclip">Y 穿墙</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-cam">I 自由视角</button>
+        <button type="button" class="dbg-btn" id="dbg-god">O 无敌</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-pause">P 暂停</button>
+        <button type="button" class="dbg-btn" id="dbg-shoes">👟 加速鞋</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-flash">💥 闪光弹</button>
+        <button type="button" class="dbg-btn" id="dbg-trap">🐌 减速</button>
+      </div>
+      <div class="dbg-row">
+        <button type="button" class="dbg-btn" id="dbg-gun">🔫 真理枪</button>
+        <button type="button" class="dbg-btn" id="dbg-close">收起</button>
+      </div>
+    </div>
   </div>
 
   <div id="mobile-ui" class="hidden">
@@ -125,7 +152,7 @@
         const run = (e) => {
           if (e) { e.preventDefault(); e.stopPropagation(); }
           const now = Date.now();
-          if (now - last < 260) return;
+          if (now - last < 220) return;
           last = now;
           fn();
         };
@@ -188,9 +215,7 @@
         $('main-menu').classList.remove('hidden');
       });
 
-      bindTap($('mode-pro'), () => {
-        launchGame(false, 'sp', 'pro', false);
-      });
+      bindTap($('mode-pro'), () => launchGame(false, 'sp', 'pro', false));
 
       bindTap($('btn-retry-death'), () => location.reload());
       bindTap($('btn-retry-win'), () => location.reload());
@@ -271,7 +296,7 @@
         return;
       }
       try {
-        await import('./js/main.js?v=12');
+        await import('./js/main.js?v=13');
         if (window.__pendingLaunch && typeof window.__startThreeGame === 'function') {
           const p = window.__pendingLaunch;
           window.__pendingLaunch = null;
