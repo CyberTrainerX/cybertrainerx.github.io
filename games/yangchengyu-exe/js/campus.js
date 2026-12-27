@@ -1,5 +1,7 @@
-import { Pathfinder } from './pathfinding.js';
 import { mulberry32 } from './constants.js';
+import { Pathfinder } from './pathfinding.js';
+
+export { mulberry32 };
 
 export class Campus {
   constructor(scene) {
@@ -95,7 +97,7 @@ export class Campus {
 
   generate(seed) {
     const THREE = window.THREE;
-    const rng = (typeof mulberry32 === 'function') ? mulberry32(seed) : Math.random;
+    const rng = mulberry32(seed);
     const cols = this.cols, rows = this.rows, cs = this.cellSize, wallH = this.wallH;
 
     if (this.wallInst) { this.scene.remove(this.wallInst); this.wallInst.geometry.dispose(); this.wallInst.material.dispose(); this.wallInst = null; }
@@ -134,36 +136,48 @@ export class Campus {
       }
     };
 
+    // 规整校园走廊骨架：主走廊 + 垂直副走廊 + 连接环路
     const zMain = 22 + Math.floor((rng() - 0.5) * 4);
     const zTop = 10 + Math.floor(rng() * 2);
     const zBot = 36 + Math.floor(rng() * 2);
     const xCols = [14, 32, 50].map((v) => v + Math.floor((rng() - 0.5) * 2));
 
     carveLine(4, zMain, cols - 5, zMain, 3);
-    for (const xc of xCols) carveLine(xc, 4, xc, rows - 5, 3);
+    for (const xc of xCols) {
+      carveLine(xc, 4, xc, rows - 5, 3);
+    }
     carveLine(xCols[0], zTop, xCols[2], zTop, 3);
     carveLine(xCols[0], zBot, xCols[2], zBot, 3);
 
+    // 按区域规则附着教室/办公室，避免杂乱重叠
     const roomUsed = Array.from({ length: rows }, () => Array(cols).fill(false));
     const rooms = [];
 
     const tryAttach = (cx, cz, dir) => {
-      const iw = 5, id = 5;
+      const iw = 5;
+      const id = 5;
       let rx1, rx2, rz1, rz2, doorSide;
-      if (dir === 0) { rx1 = cx - 2; rx2 = rx1 + iw + 1; rz2 = cz - 2; rz1 = rz2 - (id + 1); doorSide = 'S'; }
-      else if (dir === 1) { rx1 = cx - 2; rx2 = rx1 + iw + 1; rz1 = cz + 2; rz2 = rz1 + (id + 1); doorSide = 'N'; }
-      else if (dir === 2) { rz1 = cz - 2; rz2 = rz1 + id + 1; rx2 = cx - 2; rx1 = rx2 - (iw + 1); doorSide = 'E'; }
-      else { rz1 = cz - 2; rz2 = rz1 + id + 1; rx1 = cx + 2; rx2 = rx1 + (iw + 1); doorSide = 'W'; }
-
+      if (dir === 0) {
+        rx1 = cx - 2; rx2 = rx1 + iw + 1;
+        rz2 = cz - 2; rz1 = rz2 - (id + 1); doorSide = 'S';
+      } else if (dir === 1) {
+        rx1 = cx - 2; rx2 = rx1 + iw + 1;
+        rz1 = cz + 2; rz2 = rz1 + (id + 1); doorSide = 'N';
+      } else if (dir === 2) {
+        rz1 = cz - 2; rz2 = rz1 + id + 1;
+        rx2 = cx - 2; rx1 = rx2 - (iw + 1); doorSide = 'E';
+      } else {
+        rz1 = cz - 2; rz2 = rz1 + id + 1;
+        rx1 = cx + 2; rx2 = rx1 + (iw + 1); doorSide = 'W';
+      }
       if (rx1 < 2 || rx2 >= cols - 2 || rz1 < 2 || rz2 >= rows - 2) return false;
       for (let z = rz1 - 1; z <= rz2 + 1; z++) {
         for (let x = rx1 - 1; x <= rx2 + 1; x++) {
           if (x < 0 || x >= cols || z < 0 || z >= rows) continue;
           if (roomUsed[z][x]) return false;
-          if (x >= rx1 && x <= rx2 && z >= rz1 && z <= rz2 && this.grid[z][x] === 0) return false;
+          if (this.grid[z][x] === 0 && x >= rx1 && x <= rx2 && z >= rz1 && z <= rz2) return false;
         }
       }
-
       const isClass = rng() < 0.78;
       rooms.push({ rx1, rz1, rx2, rz2, type: isClass ? 'classroom' : 'office', doorSide });
 
@@ -182,7 +196,6 @@ export class Campus {
           this.grid[z][x] = (x === rx1 || x === rx2 || z === rz1 || z === rz2) ? 1 : 0;
         }
       }
-
       const mx = Math.floor((rx1 + rx2) / 2), mz = Math.floor((rz1 + rz2) / 2);
       if (doorSide === 'S') { this.grid[rz2][mx] = 0; this.grid[rz2][mx + 1] = 0; carveCell(mx, rz2 + 1); carveCell(mx + 1, rz2 + 1); }
       if (doorSide === 'N') { this.grid[rz1][mx] = 0; this.grid[rz1][mx + 1] = 0; carveCell(mx, rz1 - 1); carveCell(mx + 1, rz1 - 1); }
@@ -369,6 +382,7 @@ export class Campus {
     }
 
     this.pathfinder = new Pathfinder(this.grid, cs);
+
     const pickCorridor = () => {
       const c = this.corridorCells[Math.floor(rng() * this.corridorCells.length)];
       return { x: c.x * cs + cs / 2, z: c.z * cs + cs / 2 };

@@ -2,10 +2,11 @@ import { CONFIG } from './constants.js';
 import { NetworkManager } from './network.js';
 import { Pathfinder } from './pathfinding.js';
 import { StickEntity } from './entity.js';
-import { Campus, mulberry32 } from './campus.js';
+import { Campus } from './campus.js';
 import { BaldiManager } from './baldi.js';
 import { ItemManager } from './items.js';
 
+const THREE = window.THREE;
 window.__Pathfinder = Pathfinder;
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +24,6 @@ document.body.appendChild(flashDiv);
 
 class Game {
   constructor() {
-    const THREE = window.THREE;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xbfdcff);
     this.scene.fog = new THREE.Fog(0xbfdcff, 60, 140);
@@ -82,17 +82,13 @@ class Game {
     this.freeCamPos = new THREE.Vector3(0, 10, 0);
 
     this.baldiMgr.onToast = (msg) => this.toast(msg);
-    this.baldiMgr.onDie = (reason) => { if (!this.isGodMode()) this.die(reason); };
+    this.baldiMgr.onDie = (reason) => this.die(reason);
     this.baldiMgr.onQuizToggle = (active) => {
       if (active && document.pointerLockElement) document.exitPointerLock();
     };
 
     this.bindInput();
     this.animate();
-  }
-
-  isGodMode() {
-    return this.dbgMode && this.dbgGod;
   }
 
   toast(msg) {
@@ -156,10 +152,9 @@ class Game {
     this.chaseStarted = this.isYCY;
     this.phase2 = false;
     this.surviveTimer = 0;
-    this.timeLeft = this.specialMode === 'pro' ? CONFIG.PRO_TIME : CONFIG.BASE_TIME;
+    this.timeLeft = this.dbgMode ? 9999 : (this.specialMode === 'pro' ? CONFIG.PRO_TIME : CONFIG.BASE_TIME);
 
     if (this.specialMode === 'pro' || this.dbgMode) this.gameMode = 'sp';
-    if (this.dbgMode) this.timeLeft = 9999;
 
     this.attackCooldown = 0;
     this.chaserRespawnTimer = 0;
@@ -325,7 +320,7 @@ class Game {
       const d = Math.hypot(this.player.group.position.x - target.group.position.x, this.player.group.position.z - target.group.position.z);
       if (d < 3.2) {
         this.chaseStarted = true;
-        this.timeLeft = this.specialMode === 'pro' ? CONFIG.PRO_TIME : CONFIG.BASE_TIME;
+        this.timeLeft = this.dbgMode ? 9999 : (this.specialMode === 'pro' ? CONFIG.PRO_TIME : CONFIG.BASE_TIME);
         if (this.campus.goalMesh) this.campus.goalMesh.visible = true;
         this.itemMgr.buffStun = 3.0;
         $('shout-box').textContent = '快跑！！！';
@@ -373,32 +368,39 @@ class Game {
     if (this.itemMgr.inventory.length === 0) return this.toast('背包是空的');
     const type = this.itemMgr.inventory.shift();
     this.updateInventoryUI();
+
     const target = this.humanYCY || this.aiChaser;
     if (type === 'shoes') {
       this.itemMgr.buffSpeed = 5.0;
-      this.itemMgr.spawnProjectile(type, this.player.group.position, this.yaw);
+      this.itemMgr.spawnProjectile('shoes', this.player.group.position, this.yaw);
       this.toast('👟 加速鞋生效！5秒极速');
     } else if (type === 'flash') {
-      this.itemMgr.spawnProjectile(type, this.player.group.position, this.yaw);
+      this.itemMgr.spawnProjectile('flash', this.player.group.position, this.yaw);
       if (this.aimedAt(target, 9.0)) {
         setTimeout(() => this.triggerScreenFlash(), 120);
         this.itemMgr.buffStun = Math.max(this.itemMgr.buffStun, 2.5);
         this.toast('💥 闪光弹扔中！杨承谕被爆闪！');
         if (this.gameMode === 'mp') this.network.send({ type: 'event', action: 'flash' });
-      } else this.toast('💥 没扔中！需对准杨承谕9米内投掷');
+      } else {
+        this.toast('💥 没扔中！需对准杨承谕9米内投掷');
+      }
     } else if (type === 'trap') {
-      this.itemMgr.spawnProjectile(type, this.player.group.position, this.yaw);
+      this.itemMgr.spawnProjectile('trap', this.player.group.position, this.yaw);
       if (this.aimedAt(target, 9.0)) {
         this.itemMgr.buffSlow = Math.max(this.itemMgr.buffSlow, 3.5);
         this.toast('🐌 减速药水扔中！杨承谕减速3.5秒');
         if (this.gameMode === 'mp') this.network.send({ type: 'event', action: 'trap' });
-      } else this.toast('🐌 没扔中！需对准杨承谕9米内投掷');
+      } else {
+        this.toast('🐌 没扔中！需对准杨承谕9米内投掷');
+      }
     } else if (type === 'gun') {
-      this.itemMgr.spawnProjectile(type, this.player.group.position, this.yaw);
+      this.itemMgr.spawnProjectile('gun', this.player.group.position, this.yaw);
       if (this.aimedAt(target, 20.0)) {
         this.hideChaserFor5s();
         if (this.gameMode === 'mp') this.network.send({ type: 'event', action: 'gun_hit' });
-      } else this.toast('🔫 需瞄准杨承谕且20米内');
+      } else {
+        this.toast('🔫 需瞄准杨承谕且20米内');
+      }
     }
   }
 
@@ -410,25 +412,35 @@ class Game {
     });
 
     addEventListener('keydown', (e) => {
+      if (this.baldiMgr.quizActive) return;
       const k = e.key.toLowerCase();
-      if (this.dbgMode && this.isPlaying) {
+
+      if (this.dbgMode) {
         if (k === 't') { this.dbgSuperSpeed = !this.dbgSuperSpeed; this.toast('调试: 超级加速 ' + (this.dbgSuperSpeed ? '开' : '关')); return; }
         if (k === 'y') { this.dbgNoclip = !this.dbgNoclip; this.toast('调试: 穿墙 ' + (this.dbgNoclip ? '开' : '关')); return; }
-        if (k === 'i') { this.dbgFreeCam = !this.dbgFreeCam; this.toast('调试: 自由视角 ' + (this.dbgFreeCam ? '开' : '关')); return; }
-        if (k === 'o') { this.dbgGod = !this.dbgGod; this.toast('调试: 无敌 ' + (this.dbgGod ? '开' : '关')); return; }
-        if (k === 'p') { this.dbgPaused = !this.dbgPaused; this.toast('调试: 暂停 ' + (this.dbgPaused ? '开' : '关')); return; }
-        if (k === 'k') { this.dbgWaitItemKey = true; setTimeout(() => { this.dbgWaitItemKey = false; }, 1500); this.toast('调试: 按 1-4 获取道具'); return; }
-        if (this.dbgWaitItemKey && ['1','2','3','4'].includes(k)) {
-          const map = { '1':'shoes', '2':'flash', '3':'trap', '4':'gun' };
-          this.itemMgr.giveDebug(map[k]);
-          this.updateInventoryUI();
-          this.dbgWaitItemKey = false;
-          this.toast('调试: 获得 ' + map[k]);
+        if (k === 'i') {
+          this.dbgFreeCam = !this.dbgFreeCam;
+          if (this.dbgFreeCam && this.player) this.freeCamPos.copy(this.player.group.position).add(new THREE.Vector3(0, 8, 8));
+          this.toast('调试: 自由视角 ' + (this.dbgFreeCam ? '开' : '关'));
           return;
+        }
+        if (k === 'o') { this.dbgGod = !this.dbgGod; this.toast('调试: 无敌屏蔽攻击 ' + (this.dbgGod ? '开' : '关')); return; }
+        if (k === 'p') { this.dbgPaused = !this.dbgPaused; this.toast('调试: 游戏暂停 ' + (this.dbgPaused ? '开' : '关')); return; }
+        if (k === 'k') { this.dbgWaitItemKey = true; return; }
+        if (this.dbgWaitItemKey) {
+          if (['1','2','3','4'].includes(k)) {
+            this.dbgWaitItemKey = false;
+            const map = { '1': 'shoes', '2': 'flash', '3': 'trap', '4': 'gun' };
+            this.itemMgr.giveDebug(map[k]);
+            this.updateInventoryUI();
+            this.toast('调试: 获得道具 ' + map[k]);
+            return;
+          } else {
+            this.dbgWaitItemKey = false;
+          }
         }
       }
 
-      if (this.baldiMgr.quizActive) return;
       if (this.keys.hasOwnProperty(k)) this.keys[k] = 1;
       if (k === ' ' || k === 'j') { e.preventDefault(); this.doAttack(); }
       if (k === 'e') this.tryPickup();
@@ -443,13 +455,15 @@ class Game {
     });
 
     $('game').addEventListener('click', () => {
-      if (this.isPlaying && !this.baldiMgr.quizActive && !isMobile && !this.pointerLocked) $('game').requestPointerLock();
+      if (this.isPlaying && !this.baldiMgr.quizActive && !this.dbgPaused && !isMobile && !this.pointerLocked) {
+        $('game').requestPointerLock();
+      }
     });
     document.addEventListener('pointerlockchange', () => {
       this.pointerLocked = document.pointerLockElement === $('game');
     });
     addEventListener('mousemove', (e) => {
-      if (this.pointerLocked && this.isPlaying && !this.baldiMgr.quizActive) {
+      if (this.pointerLocked && this.isPlaying && !this.baldiMgr.quizActive && !this.dbgPaused) {
         this.yaw -= e.movementX * 0.0023;
         this.pitch = clamp(this.pitch - e.movementY * 0.0023, -1.15, 1.15);
       }
@@ -467,7 +481,7 @@ class Game {
     };
 
     window.addEventListener('touchstart', (e) => {
-      if (!this.isPlaying || this.baldiMgr.quizActive) return;
+      if (!this.isPlaying || this.baldiMgr.quizActive || this.dbgPaused) return;
       for (const t of e.changedTouches) {
         if (t.target.closest && t.target.closest('.m-btn')) continue;
         if (stickId === null && t.clientX < innerWidth * 0.5) {
@@ -484,7 +498,7 @@ class Game {
     }, { passive: false });
 
     window.addEventListener('touchmove', (e) => {
-      if (!this.isPlaying || this.baldiMgr.quizActive) return;
+      if (!this.isPlaying || this.baldiMgr.quizActive || this.dbgPaused) return;
       for (const t of e.changedTouches) {
         if (t.identifier === stickId) {
           e.preventDefault();
@@ -531,19 +545,33 @@ class Game {
     }
   }
 
-  moveWithCollision(objPos, dx, dz) {
-    if (this.dbgMode && this.dbgNoclip) {
+  canStand(x, z) {
+    if (this.dbgNoclip) return true;
+    return this.campus.canStand(x, z);
+  }
+
+  moveWithCollision(objPos, dx, dz, ignoreWalls = false) {
+    if (ignoreWalls) {
       objPos.x += dx;
       objPos.z += dz;
       return;
     }
-    if (dx !== 0 && this.campus.canStand(objPos.x + dx, objPos.z)) objPos.x += dx;
-    if (dz !== 0 && this.campus.canStand(objPos.x, objPos.z + dz)) objPos.z += dz;
+    if (dx !== 0 && this.canStand(objPos.x + dx, objPos.z)) objPos.x += dx;
+    if (dz !== 0 && this.canStand(objPos.x, objPos.z + dz)) objPos.z += dz;
+  }
+
+  startPhase2() {
+    this.phase2 = true;
+    this.surviveTimer = CONFIG.PHASE2_SURVIVE;
+    if (this.campus.goalMesh) this.campus.goalMesh.visible = false;
+    this.toast('🔥 杨承谕进入第二阶段！可穿墙追你，存活30秒即胜利！');
+    $('shout-box').textContent = '第二阶段·暴走穿墙！';
+    $('shout-box').classList.add('show');
+    setTimeout(() => $('shout-box').classList.remove('show'), 1800);
   }
 
   update(dt) {
-    if (!this.isPlaying || !this.player) return;
-    if (this.dbgPaused) return;
+    if (!this.isPlaying || !this.player || this.dbgPaused) return;
     if (this.attackCooldown > 0) this.attackCooldown -= dt;
 
     this.timeoutCooldown -= dt;
@@ -555,16 +583,19 @@ class Game {
     const nowT = performance.now() * 0.001;
     this.itemMgr.update(dt, nowT);
 
-    if (!this.isYCY && this.chaseStarted && !this.baldiMgr.quizActive) {
+    if (!this.isYCY && this.chaseStarted && !this.baldiMgr.quizActive && !this.dbgMode) {
       if (!this.phase2) {
         this.timeLeft -= dt;
         $('timer').textContent = Math.max(0, this.timeLeft).toFixed(1);
-        if (this.timeLeft <= 0) return this.die('上课铃响了，你还没跑回教室座位！');
+        if (this.timeLeft <= 0) {
+          this.die('上课铃响了，你还没跑到教室座位！');
+          return;
+        }
       } else {
         this.surviveTimer -= dt;
-        $('timer').textContent = '存活 ' + Math.max(0, this.surviveTimer).toFixed(1) + 's';
+        $('timer').textContent = '存活: ' + Math.max(0, this.surviveTimer).toFixed(1);
         if (this.surviveTimer <= 0) {
-          this.win('成功撑过杨承谕第二阶段暴走 30 秒！');
+          this.win('你在杨承谕第二阶段的穿墙追杀中存活了30秒！');
           return;
         }
       }
@@ -574,14 +605,17 @@ class Game {
       this.chaserRespawnTimer -= dt;
       if (this.chaserRespawnTimer <= 0) {
         const target = this.aiChaser || this.humanYCY;
-        if (target) { target.setPos(this.campus.chaserSpawn.x, this.campus.chaserSpawn.z); target.group.visible = true; }
+        if (target) {
+          target.setPos(this.campus.chaserSpawn.x, this.campus.chaserSpawn.z);
+          target.group.visible = true;
+        }
         this.toast('⚠️ 杨承谕已在走廊出生点重生！');
       }
     }
 
-    let spd = this.isYCY ? 5.8 : CONFIG.PLAYER_SPEED;
-    if (this.dbgMode && this.dbgSuperSpeed) spd *= 2.5;
-    if (this.specialMode === 'pro' && !this.isYCY) spd *= 0.9;
+    let spd = this.isYCY ? CONFIG.YCY_SPEED : CONFIG.PLAYER_SPEED;
+    if (this.specialMode === 'pro' && !this.isYCY) spd *= 0.95;
+    if (this.dbgSuperSpeed) spd *= 3.2;
     if (this.isYCY && this.itemMgr.buffStun > 0) spd = 0;
     if (this.itemMgr.buffSpeed > 0) spd *= 1.7;
     if (!this.isYCY && this.itemMgr.buffSlow > 0) spd *= 0.65;
@@ -591,32 +625,29 @@ class Game {
     let iy = (this.keys.w - this.keys.s) + this.moveInput.y;
     const len = Math.hypot(ix, iy);
     if (len > 0.01 && !this.baldiMgr.quizActive) {
-      ix /= Math.max(1, len); iy /= Math.max(1, len);
+      ix /= Math.max(1, len);
+      iy /= Math.max(1, len);
       const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw);
       const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
       const dx = (fx * iy + rx * ix) * spd * dt;
       const dz = (fz * iy + rz * ix) * spd * dt;
-      this.moveWithCollision(this.player.group.position, dx, dz);
+      this.moveWithCollision(this.player.group.position, dx, dz, this.dbgNoclip);
     }
 
     this.netCooldown -= dt;
     if (this.gameMode === 'mp' && this.netCooldown <= 0) {
       this.netCooldown = 0.1;
       this.network.send({
-        type: 'move', name: this.userName, isYCY: this.isYCY,
+        type: 'move',
+        name: this.userName,
+        isYCY: this.isYCY,
         x: Number(this.player.group.position.x.toFixed(2)),
         z: Number(this.player.group.position.z.toFixed(2)),
         rot: Number(this.yaw.toFixed(2))
       });
     }
 
-    if (this.dbgMode && this.dbgFreeCam) {
-      // 自由视角：WASD 平移相机
-      const camSpeed = 16;
-      if (this.keys.w) this.freeCamPos.z -= camSpeed * dt;
-      if (this.keys.s) this.freeCamPos.z += camSpeed * dt;
-      if (this.keys.a) this.freeCamPos.x -= camSpeed * dt;
-      if (this.keys.d) this.freeCamPos.x += camSpeed * dt;
+    if (this.dbgFreeCam) {
       this.camera.position.copy(this.freeCamPos);
       this.camera.lookAt(this.player.group.position);
     } else {
@@ -638,21 +669,14 @@ class Game {
           const d = Math.hypot(this.player.group.position.x - t.group.position.x, this.player.group.position.z - t.group.position.z);
           $('target-tip').textContent = d < 3.2 ? '👊 就在眼前！按攻击键揍他！' : `👀 寻找走廊里的杨承谕 (${d.toFixed(1)}m)`;
         }
-      } else {
-        if (!this.phase2) {
-          const ds = Math.hypot(this.player.group.position.x - this.campus.seatPos.x, this.player.group.position.z - this.campus.seatPos.z);
-          $('target-tip').textContent = `🏃 距教室座位 ${ds.toFixed(1)}m | ⏱ ${Math.max(0, this.timeLeft).toFixed(1)}s`;
-          if (ds < 2.2 && !this.baldiMgr.quizActive) {
-            this.phase2 = true;
-            this.surviveTimer = CONFIG.PHASE2_SURVIVE;
-            $('shout-box').textContent = '杨承谕暴走第二阶段！';
-            $('shout-box').classList.add('show');
-            setTimeout(() => $('shout-box').classList.remove('show'), 1800);
-            this.toast('⚠️ 到达出口触发杨承谕第二阶段！可穿墙，存活30秒即胜！');
-          }
-        } else {
-          $('target-tip').textContent = `⚠️ 暴走阶段！存活倒计时 ${Math.max(0, this.surviveTimer).toFixed(1)}s`;
+      } else if (!this.phase2) {
+        const ds = Math.hypot(this.player.group.position.x - this.campus.seatPos.x, this.player.group.position.z - this.campus.seatPos.z);
+        $('target-tip').textContent = `🏃 距教室座位 ${ds.toFixed(1)}m | ⏱ ${Math.max(0, this.timeLeft).toFixed(1)}s`;
+        if (ds < 2.2 && !this.baldiMgr.quizActive) {
+          this.startPhase2();
         }
+      } else {
+        $('target-tip').textContent = `🔥 第二阶段！穿墙杨承谕追杀中，存活 ${Math.max(0, this.surviveTimer).toFixed(1)}s`;
       }
 
       const chaserTarget = this.humanYCY || this.aiChaser;
@@ -660,20 +684,20 @@ class Game {
         const dx = this.player.group.position.x - chaserTarget.group.position.x;
         const dz = this.player.group.position.z - chaserTarget.group.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist < 1.15 && !this.isGodMode()) {
-          return this.die(this.humanYCY ? '被本尊杨承谕抓住了，直接大亖！' : '杨承谕抓到了你，直接大亖！');
+        if (dist < 1.15 && !this.dbgGod) {
+          this.die(this.humanYCY ? '被本尊杨承谕抓住了，直接大亖！' : '杨承谕抓到了你，直接大亖！');
+          return;
         }
 
         if (!this.humanYCY && this.aiChaser) {
-          const aiSpd = this.phase2 ? CONFIG.YCY_SPEED_PHASE2 : (this.specialMode === 'pro' ? CONFIG.YCY_SPEED_PRO : CONFIG.YCY_SPEED);
-          const finalSpd = aiSpd * (this.itemMgr.buffSlow > 0 ? 0.45 : 1.0);
+          let aiSpd = this.specialMode === 'pro' ? CONFIG.YCY_SPEED_PRO : CONFIG.YCY_SPEED;
+          if (this.phase2) aiSpd = CONFIG.YCY_SPEED_PHASE2;
+          if (this.itemMgr.buffSlow > 0) aiSpd *= 0.45;
+
           if (this.phase2) {
-            // 第二阶段可穿墙
-            if (dist > 0.1) {
-              const nx = this.aiChaser.group.position.x + (dx / dist) * finalSpd * dt;
-              const nz = this.aiChaser.group.position.z + (dz / dist) * finalSpd * dt;
-              this.aiChaser.group.position.x = clamp(nx, 1, this.campus.cols * this.campus.cellSize - 1);
-              this.aiChaser.group.position.z = clamp(nz, 1, this.campus.rows * this.campus.cellSize - 1);
+            if (dist > 0.05) {
+              this.aiChaser.path = [];
+              this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * aiSpd * dt, (dz / dist) * aiSpd * dt, true);
               this.aiChaser.group.rotation.y = Math.atan2(dx, dz);
             }
           } else {
@@ -684,7 +708,7 @@ class Game {
             if (clearDirect) {
               this.aiChaser.path = [];
               if (dist > 0.1) {
-                this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * finalSpd * dt, (dz / dist) * finalSpd * dt);
+                this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * aiSpd * dt, (dz / dist) * aiSpd * dt);
                 this.aiChaser.group.rotation.y = Math.atan2(dx, dz);
               }
             } else {
@@ -703,11 +727,11 @@ class Game {
                 const td = Math.hypot(tx, tz);
                 if (td < 0.45) this.aiChaser.path.shift();
                 else {
-                  this.moveWithCollision(this.aiChaser.group.position, (tx / td) * finalSpd * dt, (tz / td) * finalSpd * dt);
+                  this.moveWithCollision(this.aiChaser.group.position, (tx / td) * aiSpd * dt, (tz / td) * aiSpd * dt);
                   this.aiChaser.group.rotation.y = Math.atan2(tx, tz);
                 }
               } else if (dist < 12 && dist > 0.1) {
-                this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * finalSpd * dt, (dz / dist) * finalSpd * dt);
+                this.moveWithCollision(this.aiChaser.group.position, (dx / dist) * aiSpd * dt, (dz / dist) * aiSpd * dt);
                 this.aiChaser.group.rotation.y = Math.atan2(dx, dz);
               }
             }
@@ -716,27 +740,31 @@ class Game {
       }
 
       const tAnim = this.humanYCY || this.aiChaser;
-      if (tAnim) tAnim.updateAnim(dt, this.chaseStarted, this.chaseStarted, this.itemMgr.buffStun > 0, this.itemMgr.buffSlow > 0);
+      if (tAnim) {
+        tAnim.updateAnim(dt, this.chaseStarted, this.chaseStarted, this.itemMgr.buffStun > 0, this.itemMgr.buffSlow > 0);
+      }
     } else {
-      Object.entries(this.remoteEntities).forEach(([id, r]) => {
-        if (!r.data.isYCY && typeof r.data.x === 'number') {
+      for (const id in this.remoteEntities) {
+        const r = this.remoteEntities[id];
+        if (!r.data.isYCY && typeof r.data.x === 'number' && !this.dbgGod) {
           const d = Math.hypot(this.player.group.position.x - r.data.x, this.player.group.position.z - r.data.z);
           if (d < 1.4) {
             this.toast('👹 抓到 ' + r.data.name + '，他已大亖！');
             if (this.gameMode === 'mp') this.network.send({ type: 'event', action: 'caught', targetId: id });
           }
         }
-      });
+      }
     }
 
-    if (this.baldiMgr.enabled) {
-      this.baldiMgr.update(dt, this.player.group.position, (x, z) => this.campus.canStand(x, z));
+    if (this.baldiEnabled && !this.isYCY) {
+      this.baldiMgr.campus = this.campus;
+      this.baldiMgr.update(dt, this.player.group.position, (x, z) => this.canStand(x, z));
     }
   }
 
   die(reason) {
-    if (this.isGodMode()) {
-      this.toast('🛡️ 无敌生效：已屏蔽本次攻击');
+    if (this.dbgGod) {
+      this.toast('🛡️ 调试无敌模式：已屏蔽攻击/大亖');
       return;
     }
     this.baldiMgr.closeQuiz();
@@ -779,7 +807,10 @@ window.__startThreeGame = function (name, mode, forceYCY, special, dbgMode) {
     gameInstance.startGame(!!forceYCY, mode || 'sp', special || 'normal', !!dbgMode);
   } catch (err) {
     const el = $('error-log');
-    if (el) { el.classList.remove('hidden'); el.textContent = '⚠️ 启动 3D 场景失败: ' + err.message; }
+    if (el) {
+      el.classList.remove('hidden');
+      el.textContent = '⚠️ 启动 3D 场景失败: ' + err.message;
+    }
     alert('启动 3D 场景失败: ' + err.message);
   }
 };
