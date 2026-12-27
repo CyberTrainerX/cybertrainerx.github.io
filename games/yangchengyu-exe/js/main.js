@@ -88,7 +88,83 @@ class Game {
     };
 
     this.bindInput();
+    this.bindDebugUI();
     this.animate();
+  }
+
+  // 绑定移动端/触屏调试菜单
+  bindDebugUI() {
+    const bind = (id, fn) => {
+      const btn = $(id);
+      if (!btn) return;
+      let last = 0;
+      const run = (e) => {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        const now = Date.now();
+        if (now - last < 180) return;
+        last = now;
+        fn();
+      };
+      btn.addEventListener('touchend', run, { passive: false });
+      btn.addEventListener('click', run);
+    };
+
+    bind('dbg-toggle', () => {
+      const panel = $('dbg-panel');
+      if (panel) panel.classList.toggle('hidden');
+    });
+    bind('dbg-close', () => {
+      const panel = $('dbg-panel');
+      if (panel) panel.classList.add('hidden');
+    });
+
+    bind('dbg-speed', () => {
+      this.dbgSuperSpeed = !this.dbgSuperSpeed;
+      this.toast('调试: 超级加速 ' + (this.dbgSuperSpeed ? '开' : '关'));
+      this.refreshDebugUI();
+    });
+    bind('dbg-noclip', () => {
+      this.dbgNoclip = !this.dbgNoclip;
+      this.toast('调试: 穿墙 ' + (this.dbgNoclip ? '开' : '关'));
+      this.refreshDebugUI();
+    });
+    bind('dbg-cam', () => {
+      this.dbgFreeCam = !this.dbgFreeCam;
+      if (this.dbgFreeCam && this.player) {
+        this.freeCamPos.copy(this.player.group.position).add(new THREE.Vector3(0, 8, 8));
+      }
+      this.toast('调试: 自由视角 ' + (this.dbgFreeCam ? '开' : '关'));
+      this.refreshDebugUI();
+    });
+    bind('dbg-god', () => {
+      this.dbgGod = !this.dbgGod;
+      this.toast('调试: 无敌屏蔽攻击 ' + (this.dbgGod ? '开' : '关'));
+      this.refreshDebugUI();
+    });
+    bind('dbg-pause', () => {
+      this.dbgPaused = !this.dbgPaused;
+      this.toast('调试: 游戏暂停 ' + (this.dbgPaused ? '开' : '关'));
+      this.refreshDebugUI();
+    });
+
+    const give = (type) => {
+      if (!this.dbgMode) return;
+      this.itemMgr.giveDebug(type);
+      this.updateInventoryUI();
+      this.toast('调试: 获得道具 ' + type);
+    };
+    bind('dbg-shoes', () => give('shoes'));
+    bind('dbg-flash', () => give('flash'));
+    bind('dbg-trap', () => give('trap'));
+    bind('dbg-gun', () => give('gun'));
+  }
+
+  refreshDebugUI() {
+    $('dbg-speed')?.classList.toggle('active', this.dbgSuperSpeed);
+    $('dbg-noclip')?.classList.toggle('active', this.dbgNoclip);
+    $('dbg-cam')?.classList.toggle('active', this.dbgFreeCam);
+    $('dbg-god')?.classList.toggle('active', this.dbgGod);
+    $('dbg-pause')?.classList.toggle('active', this.dbgPaused);
   }
 
   toast(msg) {
@@ -134,6 +210,13 @@ class Game {
     $('win-card').classList.add('hidden');
     $('hud').classList.remove('hidden');
 
+    // 显示/隐藏调试菜单
+    const dbgMenu = $('dbg-menu');
+    if (dbgMenu) {
+      dbgMenu.classList.toggle('hidden', !this.dbgMode);
+      $('dbg-panel')?.classList.add('hidden');
+    }
+
     if (isMobile) {
       document.body.classList.add('mobile');
       $('mobile-ui').classList.remove('hidden');
@@ -159,6 +242,7 @@ class Game {
     this.attackCooldown = 0;
     this.chaserRespawnTimer = 0;
     this.dbgSuperSpeed = false; this.dbgNoclip = false; this.dbgFreeCam = false; this.dbgGod = false; this.dbgPaused = false;
+    this.refreshDebugUI();
 
     $('role-name').textContent = this.isYCY ? '杨承谕(本尊)' : (this.dbgMode ? '调试模式' : '逃生学生');
     $('alive-box').classList.toggle('hidden', !this.isYCY);
@@ -226,7 +310,7 @@ class Game {
         rot: Number(this.yaw.toFixed(2))
       });
     }
-    this.toast(this.dbgMode ? '调试模式已启动（T加速 Y穿墙 I自由视角 O无敌 P暂停 K+数字道具）' : '校园已生成！');
+    this.toast(this.dbgMode ? '调试模式已启动（点右上🛠调试或 T/Y/I/O/P/K+数字）' : '校园已生成！');
   }
 
   spawnRemotePlayer(id, data) {
@@ -416,16 +500,17 @@ class Game {
       const k = e.key.toLowerCase();
 
       if (this.dbgMode) {
-        if (k === 't') { this.dbgSuperSpeed = !this.dbgSuperSpeed; this.toast('调试: 超级加速 ' + (this.dbgSuperSpeed ? '开' : '关')); return; }
-        if (k === 'y') { this.dbgNoclip = !this.dbgNoclip; this.toast('调试: 穿墙 ' + (this.dbgNoclip ? '开' : '关')); return; }
+        if (k === 't') { this.dbgSuperSpeed = !this.dbgSuperSpeed; this.toast('调试: 超级加速 ' + (this.dbgSuperSpeed ? '开' : '关')); this.refreshDebugUI(); return; }
+        if (k === 'y') { this.dbgNoclip = !this.dbgNoclip; this.toast('调试: 穿墙 ' + (this.dbgNoclip ? '开' : '关')); this.refreshDebugUI(); return; }
         if (k === 'i') {
           this.dbgFreeCam = !this.dbgFreeCam;
           if (this.dbgFreeCam && this.player) this.freeCamPos.copy(this.player.group.position).add(new THREE.Vector3(0, 8, 8));
           this.toast('调试: 自由视角 ' + (this.dbgFreeCam ? '开' : '关'));
+          this.refreshDebugUI();
           return;
         }
-        if (k === 'o') { this.dbgGod = !this.dbgGod; this.toast('调试: 无敌屏蔽攻击 ' + (this.dbgGod ? '开' : '关')); return; }
-        if (k === 'p') { this.dbgPaused = !this.dbgPaused; this.toast('调试: 游戏暂停 ' + (this.dbgPaused ? '开' : '关')); return; }
+        if (k === 'o') { this.dbgGod = !this.dbgGod; this.toast('调试: 无敌屏蔽攻击 ' + (this.dbgGod ? '开' : '关')); this.refreshDebugUI(); return; }
+        if (k === 'p') { this.dbgPaused = !this.dbgPaused; this.toast('调试: 游戏暂停 ' + (this.dbgPaused ? '开' : '关')); this.refreshDebugUI(); return; }
         if (k === 'k') { this.dbgWaitItemKey = true; return; }
         if (this.dbgWaitItemKey) {
           if (['1','2','3','4'].includes(k)) {
@@ -483,7 +568,7 @@ class Game {
     window.addEventListener('touchstart', (e) => {
       if (!this.isPlaying || this.baldiMgr.quizActive || this.dbgPaused) return;
       for (const t of e.changedTouches) {
-        if (t.target.closest && t.target.closest('.m-btn')) continue;
+        if (t.target.closest && (t.target.closest('.m-btn') || t.target.closest('#dbg-menu'))) continue;
         if (stickId === null && t.clientX < innerWidth * 0.5) {
           stickId = t.identifier; stickOX = t.clientX; stickOY = t.clientY;
           base.style.left = (t.clientX - STICK_HALF) + 'px';
