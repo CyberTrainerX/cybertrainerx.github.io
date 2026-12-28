@@ -8,6 +8,8 @@ export class StickEntity {
     this.group = new THREE.Group();
     this.phase = Math.random() * 6;
     this.awake = false;
+    this.path = [];
+    this.stickThrowAnim = 0;
     this._dir = new THREE.Vector3();
     this._mid = new THREE.Vector3();
     this._up = new THREE.Vector3(0, 1, 0);
@@ -38,6 +40,14 @@ export class StickEntity {
     this.eyeB2 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), this.eyeBlackMat);
     this.group.add(this.segTorso, this.segHipL, this.segHipR, this.segLegL, this.segLegR, this.segArmL, this.segArmR, this.segNeck, this.head, this.eyeW1, this.eyeW2, this.eyeB1, this.eyeB2);
 
+    if (this.isChaser) {
+      const stickGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
+      const stickMat = new THREE.MeshBasicMaterial({ color: 0xc89b4b, transparent: this.isGhost, opacity: this.isGhost ? 0.65 : 1, depthTest: !this.isGhost });
+      this.stickMesh = new THREE.Mesh(stickGeo, stickMat);
+      this.stickMesh.visible = false;
+      this.group.add(this.stickMesh);
+    }
+
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 96;
     this.nameCanvas = canvas;
@@ -49,6 +59,7 @@ export class StickEntity {
     this.nameSprite.renderOrder = 999;
     this.group.add(this.nameSprite);
     this.drawNamePlate('idle');
+
     if (this.isGhost) {
       this.group.traverse((o) => { if (o.material) o.material.depthTest = false; o.renderOrder = 998; });
     }
@@ -57,8 +68,8 @@ export class StickEntity {
   drawNamePlate(state = 'idle') {
     const ctx = this.nameCtx;
     ctx.clearRect(0, 0, 256, 96);
-    const label = this.isChaser ? (state === 'wake' ? '快跑！！！' : '杨承谕') : this.name;
-    const col = state === 'wake' ? '#ffd24a' : (state === 'chase' ? '#ff4757' : (this.isChaser ? '#8fa0c8' : '#2ecc71'));
+    const label = this.isChaser ? (state === 'wake' ? '快跑！！！' : (state === 'eat' ? '吃苹果中…' : (state === 'phase2' ? '暴走·穿墙！' : '杨承谕'))) : this.name;
+    const col = state === 'wake' ? '#ffd24a' : (state === 'eat' ? '#ff9f43' : (state === 'phase2' ? '#ff2b3d' : (state === 'chase' ? '#ff4757' : (this.isChaser ? '#8fa0c8' : '#2ecc71'))));
     ctx.font = '900 42px "PingFang SC","Microsoft YaHei",sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const tw = ctx.measureText(label).width;
@@ -75,8 +86,7 @@ export class StickEntity {
     ctx.lineTo(bx, by + rr);
     ctx.quadraticCurveTo(bx, by, bx + rr, by);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = col;
-    ctx.fillText(label, 128, 49);
+    ctx.fillStyle = col; ctx.fillText(label, 128, 49);
     this.nameTex.needsUpdate = true;
   }
 
@@ -96,32 +106,25 @@ export class StickEntity {
     mesh.quaternion.setFromUnitVectors(this._up, this._dir);
   }
 
-  updateAnim(dt, moving, awake = false, stunned = false, slowed = false) {
+  updateAnim(dt, moving, awake = false, stunned = false, slowed = false, distracted = false, phase2 = false) {
     const prevAwake = this.awake;
     this.awake = awake;
     if (stunned) this.phase += dt * 26;
     else if (awake || moving) this.phase += dt * (slowed ? 6 : 11);
     else this.phase += dt * 1.4;
-
-    const sw = (stunned || !awake) ? Math.sin(this.phase * (stunned ? 3 : 0.6)) * 0.18 : Math.sin(this.phase) * 0.42;
-    const sw2 = (stunned || !awake) ? Math.sin(this.phase * (stunned ? 3 : 0.6) + Math.PI) * 0.18 : Math.sin(this.phase + Math.PI) * 0.42;
+    const sw = (stunned || !awake || distracted) ? Math.sin(this.phase * (stunned ? 3 : 0.6)) * 0.12 : Math.sin(this.phase) * 0.42;
+    const sw2 = (stunned || !awake || distracted) ? Math.sin(this.phase * (stunned ? 3 : 0.6) + Math.PI) * 0.12 : Math.sin(this.phase + Math.PI) * 0.42;
     const bob = (!awake && !stunned) ? 0 : Math.abs(Math.sin(this.phase)) * 0.06;
-    const wave = (awake && this.isChaser && !stunned) ? Math.abs(Math.sin(this.phase * 1.9)) * 0.52 : 0;
+    const wave = (awake && this.isChaser && !stunned && !distracted) ? Math.abs(Math.sin(this.phase * 1.9)) * 0.52 : 0;
     const jx = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.08 : 0;
     const jz = (stunned || (awake && this.phase < 30 && this.isChaser && !moving)) ? (Math.random() - 0.5) * 0.08 : 0;
-
     const bx = jx, bz = jz;
     const hipY = 0.95 + bob, shY = 1.50 + bob, headY = 1.84 + bob;
-    const hipLX = bx - 0.12, hipLZ = bz;
-    const hipRX = bx + 0.12, hipRZ = bz;
-    const footLX = bx - 0.16, footLZ = bz + sw * 0.42;
-    const footRX = bx + 0.16, footRZ = bz + sw2 * 0.42;
-    const shLX = bx - 0.23, shLZ = bz;
-    const shRX = bx + 0.23, shRZ = bz;
-    const handLX = bx - 0.34, handLZ = bz + sw2 * 0.28;
-    const handLY = shY + 0.08 + wave;
-    const handRX = bx + 0.34, handRZ = bz + sw * 0.28;
-    const handRY = shY + 0.08 + wave;
+    const hipLX = bx - 0.12, hipLZ = bz, hipRX = bx + 0.12, hipRZ = bz;
+    const footLX = bx - 0.16, footLZ = bz + sw * 0.42, footRX = bx + 0.16, footRZ = bz + sw2 * 0.42;
+    const shLX = bx - 0.23, shLZ = bz, shRX = bx + 0.23, shRZ = bz;
+    const handLX = bx - 0.34, handLZ = bz + sw2 * 0.28, handLY = shY + 0.08 + wave;
+    const handRX = bx + 0.34, handRZ = bz + sw * 0.28, handRY = shY + 0.08 + wave;
 
     this.setSegment(this.segTorso, bx, hipY, bz, bx, shY, bz);
     this.setSegment(this.segHipL, bx, hipY, bz, hipLX, hipY, hipLZ);
@@ -141,8 +144,20 @@ export class StickEntity {
     this.segArmR.scale.x = this.segArmR.scale.z = 0.055;
     this.segNeck.scale.x = this.segNeck.scale.z = 0.06;
 
-    this.head.position.set(bx, headY, bz);
+    if (this.stickMesh) {
+      this.stickMesh.visible = !!(this.isChaser && phase2 && awake);
+      if (this.stickMesh.visible) {
+        const throwK = this.stickThrowAnim > 0 ? (this.stickThrowAnim / 0.4) : 0;
+        const tipX = handRX + (throwK > 0 ? 0.35 : 0.18);
+        const tipY = handRY + 0.55;
+        const tipZ = handRZ + (throwK > 0 ? 0.65 : 0.22);
+        this.setSegment(this.stickMesh, handRX, handRY, handRZ, tipX, tipY, tipZ);
+        this.stickMesh.scale.x = this.stickMesh.scale.z = 0.04;
+      }
+      if (this.stickThrowAnim > 0) this.stickThrowAnim = Math.max(0, this.stickThrowAnim - dt);
+    }
 
+    this.head.position.set(bx, headY, bz);
     const showEyes = awake && this.isChaser;
     this.eyeW1.visible = this.eyeW2.visible = showEyes;
     this.eyeB1.visible = this.eyeB2.visible = showEyes;
@@ -157,8 +172,9 @@ export class StickEntity {
     let bodyCol = 0x4af0b0, headCol = 0x7b87a8;
     if (stunned) { bodyCol = 0xff2b3d; headCol = 0xff2030; }
     else if (slowed) { bodyCol = 0x7d4fff; headCol = 0x9d6fff; }
+    else if (distracted) { bodyCol = 0xff9f43; headCol = 0xffc078; }
     else if (this.isChaser) {
-      if (awake) { bodyCol = 0xff4757; headCol = 0xff6b7a; }
+      if (awake) { bodyCol = phase2 ? 0xff1e2e : 0xff4757; headCol = phase2 ? 0xff3b4a : 0xff6b7a; }
       else { bodyCol = 0x5f6b8c; headCol = 0x7b87a8; }
     } else {
       bodyCol = this.isGhost ? 0xffd24a : 0x4af0b0;
@@ -166,7 +182,9 @@ export class StickEntity {
     }
     this.bodyMat.color.setHex(bodyCol);
     this.headMat.color.setHex(headCol);
-    if (prevAwake !== awake || stunned) this.drawNamePlate(stunned ? 'wake' : (awake && this.isChaser ? 'chase' : 'idle'));
+
+    const plateState = stunned ? 'wake' : (distracted ? 'eat' : (awake && this.isChaser ? (phase2 ? 'phase2' : 'chase') : 'idle'));
+    if (prevAwake !== awake || stunned || distracted || phase2) this.drawNamePlate(plateState);
   }
 
   dispose() {
@@ -183,20 +201,35 @@ export class EmojiItem {
     const THREE = window.THREE;
     this.scene = scene; this.type = type; this.id = id;
     this.pos = new THREE.Vector3(x, 1.1, z);
-    const emojiMap = { shoes: '👟', flash: '💥', trap: '🐌', gun: '🔫' };
     const canvas = document.createElement('canvas');
     canvas.width = 128; canvas.height = 128;
     const ctx = canvas.getContext('2d');
-    ctx.font = '88px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(emojiMap[type] || '❓', 64, 68);
+    if (type === 'apple') {
+      ctx.save();
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath(); ctx.arc(64, 72, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.beginPath(); ctx.arc(48, 56, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(64, 34); ctx.quadraticCurveTo(70, 20, 82, 18); ctx.stroke();
+      ctx.fillStyle = '#2ecc71';
+      ctx.beginPath(); ctx.ellipse(88, 24, 15, 7, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.beginPath(); ctx.arc(98, 72, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(84, 94, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      const map = { shoes: '👟', flash: '💥', trap: '🐌', gun: '🔫' };
+      ctx.font = '88px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(map[type] || '❓', 64, 68);
+    }
     this.tex = new THREE.CanvasTexture(canvas);
     this.mat = new THREE.SpriteMaterial({ map: this.tex, transparent: true, depthTest: true });
     this.sprite = new THREE.Sprite(this.mat);
-    this.sprite.scale.set(1.2, 1.2, 1);
+    this.sprite.scale.set(1.25, 1.25, 1);
     this.sprite.position.copy(this.pos);
     scene.add(this.sprite);
-
-    this.ringMat = new THREE.MeshBasicMaterial({ color: 0xffe74a, transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+    this.ringMat = new THREE.MeshBasicMaterial({ color: type === 'apple' ? 0xff5a66 : 0xffe74a, transparent: true, opacity: 0.5, side: THREE.DoubleSide });
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 16), this.ringMat);
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.set(x, 0.06, z);
@@ -207,8 +240,7 @@ export class EmojiItem {
     this.ring.rotation.z = t * 1.5;
   }
   dispose() {
-    this.scene.remove(this.sprite);
-    this.scene.remove(this.ring);
+    this.scene.remove(this.sprite); this.scene.remove(this.ring);
     if (this.tex) this.tex.dispose();
     if (this.mat) this.mat.dispose();
     if (this.ringMat) this.ringMat.dispose();
