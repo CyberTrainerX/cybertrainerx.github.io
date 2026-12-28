@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
   <title>杨承谕.exe</title>
-  <link rel="stylesheet" href="./style.css?v=15">
+  <link rel="stylesheet" href="./style.css?v=17">
 </head>
 <body>
   <div id="error-log" class="hidden"></div>
@@ -79,6 +79,46 @@
     </div>
   </div>
 
+  <div id="main-menu" class="overlay hidden">
+    <div class="card">
+      <h1 class="logo">杨承谕.exe</h1>
+      <p class="sub" id="menu-user-info">CYX Studio © 2026</p>
+      <div class="menu-stack">
+        <button type="button" id="btn-m-sp" class="btn">单机模式</button>
+        <button type="button" id="btn-m-mp" class="btn green">联机模式</button>
+        <button type="button" id="btn-m-more" class="btn purple">更多模式</button>
+        <button type="button" id="btn-m-help" class="btn dark">设置 / 帮助</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="more-menu" class="overlay hidden">
+    <div class="card">
+      <h1 class="logo" style="font-size:32px">更多模式</h1>
+      <p class="sub">（仅保留专业模式）</p>
+      <div class="more-grid" style="grid-template-columns:1fr">
+        <div class="mode-item" id="mode-pro">
+          <h3>专业模式（仅单机 · 含第二阶段）</h3>
+          <p>高难度，时间更紧，杨承谕速度更快；到达座位后触发穿墙+拿棍第二阶段，存活30秒获胜</p>
+        </div>
+      </div>
+      <button type="button" id="btn-more-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
+    </div>
+  </div>
+
+  <div id="help-menu" class="overlay hidden">
+    <div class="card">
+      <h1 class="logo" style="font-size:32px">设置 / 帮助</h1>
+      <div class="desc-box">
+        <p><b>玩法：</b>去走廊找到打瞌睡的「杨承谕」揍他一拳；普通/联机模式到达教室绿色座位直接通关；<b>专业模式</b>到达座位会触发杨承谕暴走穿墙+棍子第二阶段，再存活30秒通关。</p>
+        <p><b>道具与切换：</b>👟加速鞋、💥闪光弹、🐌减速陷阱、🔫真理枪、🍎咬了一口的苹果（必须手持并碰到杨承谕，他会拿走并停追10秒）。电脑按 <code>Tab/X/1-5/滚轮</code> 或点击物品栏切换手持；手机点击物品栏或🔄切换。</p>
+        <p><b>操作：</b>PC WASD+鼠标，空格/J攻击，E拾取，Q使用，按住R后视镜；手机左摇杆+右半屏滑视角+右下按键。</p>
+        <p><b>隐藏入口：</b>本尊模式 <code>?ycymode=1</code>（密码 123456）；调试模式 <code>?dbgmode=1</code>（密码 yangcydbg@2026，单机，可切普通/专业，加 <code>&baldi=1</code> 启用巴迪老师）。</p>
+      </div>
+      <button type="button" id="btn-help-back" class="btn dark" style="margin-top:16px">返回主菜单</button>
+    </div>
+  </div>
+
   <div id="death-card" class="overlay hidden death-bg">
     <div class="card">
       <div class="bigdie">大亖</div>
@@ -104,11 +144,20 @@
       const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
       const savedName = safeGet('ycy_player_name');
-      if (savedName) $('input-name').value = savedName;
+      if (savedName && $('input-name')) $('input-name').value = savedName;
 
       let pending = null;
+      let currentName = savedName || '学生';
+
+      function hideMenus() {
+        ['login-screen','main-menu','more-menu','help-menu','death-card','win-card'].forEach((id) => {
+          const el = $(id);
+          if (el) el.classList.add('hidden');
+        });
+      }
 
       function launch(name, mode, forceYCY, special, dbgMode) {
+        hideMenus();
         if (typeof window.__startThreeGame === 'function') {
           window.__startThreeGame(name, mode, !!forceYCY, special || 'normal', !!dbgMode);
         } else {
@@ -131,20 +180,57 @@
         el.addEventListener('click', run);
       }
 
-      function enterDefault() {
+      function enterMainMenu() {
         const input = $('input-name');
         const name = (input && input.value.trim()) || ('学生' + Math.floor(Math.random() * 900 + 100));
         safeSet('ycy_player_name', name);
-        $('login-screen').classList.add('hidden');
+        currentName = name;
         const params = new URLSearchParams(location.search);
-        const mode = params.get('mp') === '1' ? 'mp' : 'sp';
-        launch(name, mode, false, 'normal', false);
+        if (params.get('mp') === '1') {
+          launch(name, 'mp', false, 'normal', false);
+          return;
+        }
+        if ($('menu-user-info')) {
+          $('menu-user-info').textContent = '当前玩家: ' + name + ' · CYX Studio © 2026';
+        }
+        $('login-screen')?.classList.add('hidden');
+        $('main-menu')?.classList.remove('hidden');
       }
 
-      bindTap($('btn-enter'), enterDefault);
-      $('input-name').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') enterDefault();
+      bindTap($('btn-enter'), enterMainMenu);
+      if ($('input-name')) {
+        $('input-name').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') enterMainMenu();
+        });
+      }
+
+      bindTap($('btn-m-sp'), () => launch(currentName, 'sp', false, 'normal', false));
+      bindTap($('btn-m-mp'), () => {
+        const params = new URLSearchParams(location.search);
+        if (params.get('ycymode') === '1' || params.get('dbgmode') === '1') {
+          alert('当前隐藏模式不支持联机！');
+          return;
+        }
+        launch(currentName, 'mp', false, 'normal', false);
       });
+      bindTap($('btn-m-more'), () => {
+        $('main-menu')?.classList.add('hidden');
+        $('more-menu')?.classList.remove('hidden');
+      });
+      bindTap($('btn-more-back'), () => {
+        $('more-menu')?.classList.add('hidden');
+        $('main-menu')?.classList.remove('hidden');
+      });
+      bindTap($('mode-pro'), () => launch(currentName, 'sp', false, 'pro', false));
+      bindTap($('btn-m-help'), () => {
+        $('main-menu')?.classList.add('hidden');
+        $('help-menu')?.classList.remove('hidden');
+      });
+      bindTap($('btn-help-back'), () => {
+        $('help-menu')?.classList.add('hidden');
+        $('main-menu')?.classList.remove('hidden');
+      });
+
       bindTap($('btn-retry-death'), () => location.reload());
       bindTap($('btn-retry-win'), () => location.reload());
 
@@ -153,8 +239,8 @@
         setTimeout(() => {
           const pwd = prompt('本尊模式密码:');
           if (pwd === '123456') {
-            const name = ($('input-name').value.trim() || '杨承谕本尊');
-            $('login-screen').classList.add('hidden');
+            const name = (($('input-name') && $('input-name').value.trim()) || '杨承谕本尊');
+            currentName = name;
             launch(name, 'mp', true, 'ycy', false);
           } else alert('密码错误');
         }, 200);
@@ -162,8 +248,8 @@
         setTimeout(() => {
           const pwd = prompt('调试模式密码:');
           if (pwd === 'yangcydbg@2026') {
-            const name = ($('input-name').value.trim() || '调试员');
-            $('login-screen').classList.add('hidden');
+            const name = (($('input-name') && $('input-name').value.trim()) || '调试员');
+            currentName = name;
             launch(name, 'sp', false, 'dbg', true);
           } else alert('调试密码错误');
         }, 200);
@@ -211,9 +297,10 @@
         return;
       }
       try {
-        await import('./js/main.js?v=15');
+        await import('./js/main.js?v=17');
         const p = window.__pendingLaunch && window.__pendingLaunch();
         if (p && typeof window.__startThreeGame === 'function') {
+          window.__pendingLaunch = () => null;
           window.__startThreeGame(p.name, p.mode, p.forceYCY, p.special, p.dbgMode);
         }
       } catch (e) {
